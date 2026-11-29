@@ -343,6 +343,10 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .bidp-st { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef1f5; color: var(--text2); white-space: nowrap; }
 .bidp-st.ok { background: #e7f6ee; color: #137a4b; } .bidp-st.bad { background: #fdecea; color: var(--red); }
 .bidp-dt { font-size: 11px; color: var(--text2); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed #d6e3f3; }
+.bide { margin: -2px 0 6px; font-size: 11px; } .bide summary { cursor: pointer; color: var(--text2); list-style-position: inside; }
+.bide-n { color: var(--text3); font-size: 10.5px; }
+.bide-t { border-collapse: collapse; margin: 6px 0 4px; font-size: 11px; width: 100%; max-width: 360px; }
+.bide-t th, .bide-t td { padding: 3px 6px; border-bottom: 1px solid #e3ecf8; text-align: right; } .bide-t th:first-child, .bide-t td:first-child { text-align: left; color: var(--text2); }
 .bidp-hist { margin-top: 8px; } .bidp-hist summary { font-size: 11px; color: var(--text2); cursor: pointer; }
 .ad-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .ak { background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
@@ -1965,7 +1969,8 @@ function bidPanel(list, diag) {
     (x.status === 'applied' || x.status === 'reverted' ? `<span class="bidp-b">${won(x.applied_bid_before ?? x.old_bid ?? 0)}원 → <b>${won(x.new_bid)}원</b></span>` : bidTxt(x)) +
     `<span class="bidp-st ${BID_ST[x.status]?.[1] || ''}">${BID_ST[x.status]?.[0] || x.status}</span>` +
     `<span class="bidp-why">${esc(x.error || '')}${x.proposed_at ? ' 제안 ' + when(x.proposed_at).slice(0, 5) + ' ·' : ''}${x.applied_at ? ' 적용 ' + when(x.applied_at) : ''}${x.reverted_at ? ' · 되돌림 ' + when(x.reverted_at) : ''}</span>` +
-    (x.status === 'applied' ? `<button class="btn btn-sm" style="font-size:11px;padding:2px 8px" onclick="revertBid(${x.id})">되돌리기</button>` : '') + '</div>';
+    (x.status === 'applied' ? `<button class="btn btn-sm" style="font-size:11px;padding:2px 8px" onclick="revertBid(${x.id})">되돌리기</button>` : '') + '</div>' +
+    bidEffect(x.effect);
   // 최근 제안 날짜 · 최근 진단(2주마다 자동) · 다음 진단 예정
   const lastProp = list.reduce((m, x) => (x.proposed_at && (!m || x.proposed_at > m) ? x.proposed_at : m), null);
   const dates = [
@@ -1983,6 +1988,28 @@ function bidPanel(list, diag) {
       : `<div class="bidp-h">🛠 입찰가 변경 기록</div>`) +
     (hist.length ? (prop.length ? `<details class="bidp-hist"><summary>지난 변경 기록 ${hist.length}건</summary>${hist.map(histRow).join('')}</details>` : hist.map(histRow).join('')) : '') +
     `</div>`;
+}
+// 변경 효과: 적용 전 14일 vs 적용 후(최대 14일) — 요약 한 줄 + 눌러서 펼치는 비교표
+const EFF_V = { better: ['👍 좋아짐', 'ok'], worse: ['⚠️ 나빠짐', 'bad'], same: ['➖ 비슷', ''], watching: ['⏳ 지켜보는 중', ''] };
+function bidEffect(e) {
+  if (!e) return '';
+  const b = e.before, a = e.after;
+  const v = (n, unit = '') => n == null ? '-' : won(n) + unit;
+  const rankTxt = `순위 ${b.rank ?? '-'} → <b>${a.rank ?? '-'}</b>위`;
+  const cpaTxt = `전환당 ${v(b.cpa, '원')} → <b>${v(a.cpa, '원')}</b>`;
+  const rows = [
+    ['평균 순위', b.rank != null ? b.rank + '위' : '-', a.rank != null ? a.rank + '위' : '-'],
+    ['하루 클릭', b.clk_day, a.clk_day],
+    ['클릭당 비용', v(b.cpc, '원'), v(a.cpc, '원')],
+    ['하루 광고비', v(b.cost_day, '원'), v(a.cost_day, '원')],
+    ['전환 (네이버 집계)', b.conv, a.conv],
+    ['전환당 비용', v(b.cpa, '원'), v(a.cpa, '원')]
+  ];
+  return `<details class="bide"><summary><span class="bidp-st ${EFF_V[e.verdict]?.[1] || ''}">${EFF_V[e.verdict]?.[0] || e.verdict}</span> ` +
+    `<span>${rankTxt} · ${cpaTxt}</span> <span class="bide-n">${esc(e.note || '')}</span></summary>` +
+    `<table class="bide-t"><thead><tr><th></th><th>적용 전 ${b.days}일</th><th>적용 후 ${a.days}일</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join('') +
+    `</tbody></table><div class="bide-n">하루 평균으로 비교해요 (적용한 날은 빼고). 계절·행사 영향도 섞여 있으니 2주 진단 때 함께 판단해요.</div></details>`;
 }
 async function bidAction(action, body) {
   const res = await apiFetch('/data?action=' + action, { method: 'POST', body: JSON.stringify(body) });

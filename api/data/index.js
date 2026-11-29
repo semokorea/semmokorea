@@ -466,6 +466,55 @@ async function getDashboard({ year } = {}) {
 // ── 네이버 광고(파워링크·쇼핑검색): 기간 성과 + 진단 ──
 // days: 최근 며칠 (7/30/90, 기본 30). 광고비(cost)는 네이버 광고 기준 금액
 const AD_TYPE = { WEB_SITE: '파워링크', SHOPPING: '쇼핑검색' };
+
+// ── 입찰가 변경 효과: 적용일 기준 "전 14일" vs "후 14일" (적용 당일은 빼고, 하루 평균으로 비교) ──
+// 판정: 후 7일 미만이면 '지켜보는 중', 순위가 1~2위로 가거나 0.2 이상 오르고 전환당 비용이 20% 넘게 나빠지지 않으면 '좋아짐',
+//       전환당 비용이 30% 넘게 나빠지거나(또는 전환이 끊김) 순위도 안 오르면 '나빠짐', 나머지는 '비슷'
+const EFFECT_DAYS = 14;
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
+const kstDay = ts => new Date(Date.parse(ts) + 9 * 3600e3).toISOString().slice(0, 10);
+async function bidEffects(changes) {
+  const done = (changes || []).filter(c => c.applied_at && ['applied', 'reverted'].includes(c.status));
+  if (!done.length) return {};
+  const today = kstDate();
+  const minDay = addDays(done.map(c => kstDay(c.applied_at)).sort()[0], -EFFECT_DAYS);
+  const rows = await fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, entity_id, imp_cnt, clk_cnt, cost, conv_cnt, avg_rnk')
+    .eq('entity_type', 'ad').in('entity_id', [...new Set(done.map(c => c.ad_id))]).gte('stat_date', minDay).order('stat_date').order('entity_id'));
+  check(rows.error);
+  const sum = (list, days) => {
+    const t = list.reduce((a, s) => { a.imp += +s.imp_cnt; a.clk += +s.clk_cnt; a.cost += +s.cost; a.conv += +s.conv_cnt;
+      if (s.avg_rnk != null) { a.rw += +s.avg_rnk * +s.imp_cnt; a.ri += +s.imp_cnt; } return a; }, { imp: 0, clk: 0, cost: 0, conv: 0, rw: 0, ri: 0 });
+    return { days, imp: t.imp, clk: t.clk, cost: t.cost, conv: t.conv,
+      rank: t.ri ? +(t.rw / t.ri).toFixed(1) : null, cpc: t.clk ? Math.round(t.cost / t.clk) : null,
+      cpa: t.conv ? Math.round(t.cost / t.conv) : null, cost_day: days ? Math.round(t.cost / days) : 0, clk_day: days ? +(t.clk / days).toFixed(1) : 0 };
+  };
+  const out = {};
+  for (const c of done) {
+    const d0 = kstDay(c.applied_at);
+    const bFrom = addDays(d0, -EFFECT_DAYS), bTo = addDays(d0, -1);
+    const aFrom = addDays(d0, 1);
+    let aTo = addDays(d0, EFFECT_DAYS);
+    const yday = addDays(today, -1);
+    if (aTo > yday) aTo = yday;                                            // 오늘은 아직 덜 쌓였으니 어제까지
+    if (c.reverted_at && addDays(kstDay(c.reverted_at), -1) < aTo) aTo = addDays(kstDay(c.reverted_at), -1);
+    const mine = (rows.data || []).filter(s => s.entity_id === c.ad_id);
+    const aDays = aTo >= aFrom ? Math.round((Date.parse(aTo) - Date.parse(aFrom)) / 86400e3) + 1 : 0;
+    const before = sum(mine.filter(s => s.stat_date >= bFrom && s.stat_date <= bTo), EFFECT_DAYS);
+    const after  = sum(mine.filter(s => s.stat_date >= aFrom && s.stat_date <= aTo), aDays);
+    let verdict = 'watching', note = `${aDays}일째 · ${EFFECT_DAYS}일 뒤 확정`;
+    if (aDays >= 7) {
+      const rankUp = before.rank != null && after.rank != null && (after.rank <= 2 || before.rank - after.rank >= 0.2);
+      const cpaB = before.cpa, cpaA = after.cpa;
+      const cpaWorse = (cpaB && cpaA && cpaA > cpaB * 1.3) || (before.conv > 0 && after.conv === 0 && after.cost > 0);
+      const cpaOk = !(cpaB && cpaA && cpaA > cpaB * 1.2) && !(before.conv > 0 && after.conv === 0);
+      verdict = rankUp && cpaOk ? 'better' : cpaWorse && !rankUp ? 'worse' : 'same';
+      note = aDays >= EFFECT_DAYS ? `${EFFECT_DAYS}일 확정` : `${aDays}일째 (중간 결과)`;
+    }
+    out[c.id] = { before, after, verdict, note, final: aDays >= EFFECT_DAYS };
+  }
+  return out;
+}
+
 async function getAds({ days } = {}) {
   const nDays = Math.max(1, Math.min(90, parseInt(days, 10) || 30));
   const since = kstDate(-(nDays - 1)), today = kstDate();
@@ -479,6 +528,7 @@ async function getAds({ days } = {}) {
     supabase.from('ad_bid_changes').select('id, ad_id, group_name, ad_name, old_bid, new_bid, reason, status, error, applied_bid_before, proposed_at, applied_at, reverted_at').order('id', { ascending: false }).limit(40)
   ]);
   [camps, units, stats, meta, orders].forEach(r => check(r.error));
+  const effects = bidChanges.error ? {} : await bidEffects(bidChanges.data).catch(e => { console.error('[ADS] 효과 계산 실패', e.message); return {}; });
 
   const zero = () => ({ imp: 0, clk: 0, cost: 0, conv: 0, conv_amt: 0 });
   const addTo = (t, s) => { t.imp += +s.imp_cnt; t.clk += +s.clk_cnt; t.cost += +s.cost; t.conv += +s.conv_cnt; t.conv_amt += +s.conv_amt; return t; };
@@ -527,7 +577,7 @@ async function getAds({ days } = {}) {
     store_roas: total.cost ? storeSales / total.cost : 0,
     bizmoney: bm ? { balance, updated_at: bm.updated_at, days_left: last7 > 0 ? balance / last7 : null } : null,
     diagnosis: { waste, low_ctr: lowCtr, best },
-    bid_changes: bidChanges.error ? [] : (bidChanges.data || []),   // 입찰가 변경 제안·기록 (적용하기 버튼)
+    bid_changes: (bidChanges.error ? [] : (bidChanges.data || [])).map(c => ({ ...c, effect: effects[c.id] || null })),   // 입찰가 변경 제안·기록 + 전후 2주 효과
     ads_diagnosis: (meta.data || []).find(m => m.key === 'ads_diagnosis')?.value || null,   // 2주마다 자동 진단 기록 { at, summary, next_at }
     has_data: (camps.data || []).length > 0
   };

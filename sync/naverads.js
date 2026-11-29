@@ -203,7 +203,7 @@ async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shop
     for (const k of keywords.slice(0, 40)) for (const p of positions) items.push({ key: k, position: p });
     for (let i = 0; i < items.length; i += 100) {
       try {
-        const r = await call('post', uri, null, { device, items: items.slice(i, i + 100) });
+        const r = await call('post', uri, undefined, { device, items: items.slice(i, i + 100) });
         for (const e of (r?.estimate || [])) out.push({ device, keyword: e.keyword, position: e.position, bid: e.bid });
       } catch (e) { errors.push(`${device}: ${errText(e)}`); }
     }

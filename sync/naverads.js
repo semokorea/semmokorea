@@ -211,6 +211,27 @@ async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shop
   return { kind, estimates: out, errors };
 }
 
+// ── 키워드 월간 검색량 (네이버 키워드 도구 — 읽기 전용) ──
+// GET /keywordstool?hintKeywords=a,b,c,d,e&showDetail=1  (한 번에 5개, 띄어쓰기 없이)
+// 응답 keywordList: relKeyword, monthlyPcQcCnt, monthlyMobileQcCnt("< 10" 문자열 가능), compIdx 등
+async function keywordVolumes({ keywords = [], related = false } = {}) {
+  if (!configured()) return { skipped: true };
+  const hints = [...new Set(keywords.map(k => String(k).replace(/\s+/g, '')).filter(Boolean))].slice(0, 100);
+  const n = v => (typeof v === 'number' ? v : /</.test(String(v)) ? 5 : Number(v) || 0);
+  const out = [], errors = [];
+  for (let i = 0; i < hints.length; i += 5) {
+    const batch = hints.slice(i, i + 5);
+    try {
+      const r = await call('get', '/keywordstool', { hintKeywords: batch.join(','), showDetail: 1 });
+      for (const k of (r?.keywordList || [])) {
+        if (!related && !batch.includes(k.relKeyword)) continue;
+        out.push({ keyword: k.relKeyword, pc: n(k.monthlyPcQcCnt), mobile: n(k.monthlyMobileQcCnt), total: n(k.monthlyPcQcCnt) + n(k.monthlyMobileQcCnt), comp: k.compIdx });
+      }
+    } catch (e) { errors.push(`${batch.join(',')}: ${errText(e)}`); }
+  }
+  return { keywords: out, errors };
+}
+
 // ── 입찰가 변경 (어드민 "적용하기" — 대표님이 누른 제안만, 쇼핑검색 소재 단위) ──
 // 네이버: GET /ncc/ads/{id} → adAttr.bidAmt 바꿔서 PUT /ncc/ads/{id}?fields=adAttr
 // 안전장치: 50~3,000원, 지금 입찰가의 절반~2배 안에서만. 제안 뒤 네이버에서 입찰가가 바뀌었으면 멈춤
@@ -273,4 +294,4 @@ async function revertBidChange({ id } = {}) {
   return { ok: true, bid: after.bid };
 }
 
-module.exports = { syncAds, configured, call, qs, estimateBids, applyBidChanges, revertBidChange };
+module.exports = { syncAds, configured, call, qs, estimateBids, keywordVolumes, applyBidChanges, revertBidChange };

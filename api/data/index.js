@@ -544,6 +544,11 @@ async function postAction(req, payload) {
     return await require('../../sync/naverads').syncAds({ from: payload.from, days: payload.days });
   }
 
+  if (action === 'ads_keywords') {
+    // 키워드 월간 검색량 (읽기 전용): { keywords: [...], related: false }
+    return await require('../../sync/naverads').keywordVolumes({ keywords: payload.keywords || [], related: !!payload.related });
+  }
+
   if (action === 'ads_estimate') {
     // 순위(1·2·3위)별 예상 입찰가 조회 — 읽기 전용: { keywords: [...], kind: 'shopping'|'powerlink' }
     return await require('../../sync/naverads').estimateBids({ keywords: payload.keywords, positions: payload.positions, kind: payload.kind, type: payload.type });

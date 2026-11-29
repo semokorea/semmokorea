@@ -52,6 +52,7 @@
 - 개발: 공식 문서(naver.github.io/searchad-apidoc) 기준으로 서명(HMAC-SHA256, timestamp.method.uri), 캠페인·광고그룹·키워드 목록, 일별 성과(노출·클릭·비용·전환) 조회 확인. 호출 IP 제한 여부 확인(필요하면 중계 서버 101.79.26.42 + Squid ALLOWED_DOMAINS에 api.searchad.naver.com 추가)
 - 검토할 것: 일별 광고비/클릭/전환, 네이버 매출과 겹쳐 본 ROAS, 비용만 쓰고 전환 없는 키워드, 예산 소진 알림 등 — 서버 함수 12개 제한 때문에 새 API는 기존 파일(api/data 등)에 action으로 붙일 것
 - 참고: 자동 수집은 매일 08·12·18시(KST) Vercel Cron — 내일 아침 첫 실행 기록(sync_logs) 확인
+- (2026-11-29) 광고 성과 1년치(2025-11-29~) 백필 완료. 순위별 예상 입찰가: POST `/api/data?action=ads_estimate` `{type:'id', keywords:[nccAdId], positions:[1,2,3]}` → 네이버 `/npla-estimate/average-position-bid/id` (쇼핑검색은 type 'keyword'가 'invalid type'). 예상가는 상품 단위로 거의 같고 실제 필요한 입찰가보다 높게 나옴(실제 330~550원으로 1.6~2.2위) — 실제 순위(avg_rnk)를 기준으로 판단. 대표님 결정: 카본 프리미엄·가로바는 재고 없어 광고 보류, 파워링크는 11/29 대표님이 직접 수정
 
 ### ▶ 쇼핑몰 연동 현황 (2026-11-26)
 **공통 방식**: ① 공식 문서 확보 ② `sync/<채널>.js`를 공식 규격으로 작성 ③ 요청은 `utils/proxy.js`(PROXY_URL)로 ④ Squid `ALLOWED_DOMAINS`에 API 도메인 추가 ⑤ 수집 채널 켜기 ⑥ 1일 수집 → DB 필드 확인. 스토어별 집계표·배송처리는 채널만 들어오면 자동으로 채워짐

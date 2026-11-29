@@ -193,9 +193,9 @@ async function syncAds({ days = 3, from } = {}) {
 // ── 순위별 예상 입찰가 (네이버 "예상 입찰가" 조회 — 읽기 전용, 광고는 바뀌지 않음) ──
 // 쇼핑검색: POST /npla-estimate/average-position-bid/keyword, 파워링크: POST /estimate/average-position-bid/keyword
 // body { device: 'MOBILE'|'PC', items: [{ key: 검색어, position: 1 }] }
-async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shopping' } = {}) {
+async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shopping', type = 'keyword' } = {}) {
   if (!configured()) return { skipped: true };
-  const uri = kind === 'powerlink' ? '/estimate/average-position-bid/keyword' : '/npla-estimate/average-position-bid/keyword';
+  const uri = (kind === 'powerlink' ? '/estimate/average-position-bid/' : '/npla-estimate/average-position-bid/') + encodeURIComponent(type);
   const out = [];
   const errors = [];
   for (const device of ['MOBILE', 'PC']) {

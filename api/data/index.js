@@ -544,7 +544,7 @@ async function postAction(req, payload) {
 
   if (action === 'ads_estimate') {
     // 순위(1·2·3위)별 예상 입찰가 조회 — 읽기 전용: { keywords: [...], kind: 'shopping'|'powerlink' }
-    return await require('../../sync/naverads').estimateBids({ keywords: payload.keywords, positions: payload.positions, kind: payload.kind });
+    return await require('../../sync/naverads').estimateBids({ keywords: payload.keywords, positions: payload.positions, kind: payload.kind, type: payload.type });
   }
 
   if (action === 'rocket_po_save') {

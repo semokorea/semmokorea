@@ -469,13 +469,14 @@ const AD_TYPE = { WEB_SITE: '파워링크', SHOPPING: '쇼핑검색' };
 async function getAds({ days } = {}) {
   const nDays = Math.max(1, Math.min(90, parseInt(days, 10) || 30));
   const since = kstDate(-(nDays - 1)), today = kstDate();
-  const [camps, units, stats, meta, orders] = await Promise.all([
+  const [camps, units, stats, meta, orders, bidChanges] = await Promise.all([
     supabase.from('ad_campaigns').select('id, name, campaign_tp, status, daily_budget'),
     fetchAll(() => supabase.from('ad_units').select('id, unit_type, name, campaign_id, adgroup_id, bid_amt, status').order('id')),
     fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, entity_type, entity_id, campaign_id, imp_cnt, clk_cnt, cost, conv_cnt, conv_amt, avg_rnk')
       .gte('stat_date', since).lte('stat_date', today).order('stat_date').order('entity_type').order('entity_id')),
     supabase.from('ad_meta').select('key, value, updated_at'),
-    fetchAll(() => supabase.from('orders').select('total_amount, status, order_dt, channels!inner ( code )').eq('channels.code', 'naver').gte('order_dt', since).order('id'))
+    fetchAll(() => supabase.from('orders').select('total_amount, status, order_dt, channels!inner ( code )').eq('channels.code', 'naver').gte('order_dt', since).order('id')),
+    supabase.from('ad_bid_changes').select('id, ad_id, group_name, ad_name, old_bid, new_bid, reason, status, error, applied_bid_before, proposed_at, applied_at, reverted_at').order('id', { ascending: false }).limit(40)
   ]);
   [camps, units, stats, meta, orders].forEach(r => check(r.error));
 
@@ -526,6 +527,7 @@ async function getAds({ days } = {}) {
     store_roas: total.cost ? storeSales / total.cost : 0,
     bizmoney: bm ? { balance, updated_at: bm.updated_at, days_left: last7 > 0 ? balance / last7 : null } : null,
     diagnosis: { waste, low_ctr: lowCtr, best },
+    bid_changes: bidChanges.error ? [] : (bidChanges.data || []),   // 입찰가 변경 제안·기록 (적용하기 버튼)
     has_data: (camps.data || []).length > 0
   };
 }
@@ -545,6 +547,17 @@ async function postAction(req, payload) {
   if (action === 'ads_estimate') {
     // 순위(1·2·3위)별 예상 입찰가 조회 — 읽기 전용: { keywords: [...], kind: 'shopping'|'powerlink' }
     return await require('../../sync/naverads').estimateBids({ keywords: payload.keywords, positions: payload.positions, kind: payload.kind, type: payload.type });
+  }
+
+  // 입찰가 변경 제안 적용 / 되돌리기 / 안 함 — manager 계정은 불가
+  if (['ads_bid_apply', 'ads_bid_revert', 'ads_bid_dismiss'].includes(action)) {
+    if (req.user?.role === 'manager') throw new Error('대표(관리자) 계정만 광고 입찰가를 바꿀 수 있어요');
+    const na = require('../../sync/naverads');
+    if (action === 'ads_bid_apply') return await na.applyBidChanges({ ids: (payload.ids || []).map(Number), user: req.user?.username });
+    if (action === 'ads_bid_revert') return await na.revertBidChange({ id: Number(payload.id) });
+    const { error } = await supabase.from('ad_bid_changes').update({ status: 'dismissed' }).in('id', (payload.ids || []).map(Number)).eq('status', 'proposed');
+    check(error);
+    return { ok: true };
   }
 
   if (action === 'rocket_po_save') {

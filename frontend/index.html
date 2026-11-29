@@ -333,6 +333,16 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 /* 네이버 광고 카드 */
 .ad-bm { font-size: 12px; padding: 8px 10px; background: #f6f8fb; border: 1px solid var(--border); border-radius: 8px; margin: 6px 0 8px; }
 .ad-bm.warn { background: #fff4f2; border-color: #f3d0d0; color: var(--red); }
+.bidp { border: 1px solid #cfe0f5; background: #f5f9ff; border-radius: 8px; padding: 10px; margin: 6px 0 10px; }
+.bidp-h { font-size: 13px; font-weight: 700; } .bidp-d { font-size: 11px; color: var(--text2); margin: 2px 0 8px; }
+.bidp-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid #e3ecf8; font-size: 12px; }
+.bidp-r:first-of-type { border-top: 0; }
+.bidp-g { font-weight: 600; min-width: 90px; } .bidp-b { white-space: nowrap; } .bidp-b b { color: var(--accent, #2a78d6); }
+.bidp-why { flex: 1 1 200px; color: var(--text2); font-size: 11px; }
+.bidp-act { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.bidp-st { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef1f5; color: var(--text2); white-space: nowrap; }
+.bidp-st.ok { background: #e7f6ee; color: #137a4b; } .bidp-st.bad { background: #fdecea; color: var(--red); }
+.bidp-hist { margin-top: 8px; } .bidp-hist summary { font-size: 11px; color: var(--text2); cursor: pointer; }
 .ad-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .ak { background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
 .ak-l { font-size: 10px; color: var(--text2); } .ak-v { font-size: 17px; font-weight: 700; } .ak-s { font-size: 10px; color: var(--text2); }
@@ -1924,6 +1934,7 @@ function renderAds(d) {
   body.innerHTML =
     (bm ? `<div class="ad-bm${bmWarn ? ' warn' : ''}">비즈머니 잔액 <b>${won(Math.round(bm.balance || 0))}원</b>` +
       (bm.days_left != null ? ` · 최근 7일 평균이면 약 <b>${Math.floor(bm.days_left)}일</b> 버틸 수 있어요${bmWarn ? ' — 충전이 필요해요' : ''}` : '') + '</div>' : '') +
+    bidPanel(d.bid_changes || []) +
     `<div class="ad-kpis">` +
       tile('광고비', dashMoney(t.cost), `클릭 ${won(t.clk)} · 클릭당 ${won(Math.round(t.cpc))}원`) +
       tile('광고 전환매출', dashMoney(t.conv_amt), `전환 ${(+t.conv).toFixed(0)}건`) +
@@ -1939,6 +1950,64 @@ function renderAds(d) {
       diag('⚠️ 돈만 쓰고 전환 없음', `광고비 5,000원 이상 썼는데 구매가 0건인 키워드·상품 — 입찰가를 낮추거나 끄는 걸 검토하세요`, dg.waste || []) +
     `</div>`;
   renderAdsChart(d);
+}
+
+// 입찰가 변경 제안: 적용하기를 누르면 서버가 네이버 광고에 반영하고 다시 읽어서 확인한다. 적용된 건 되돌리기 가능
+const BID_ST = { proposed: ['제안', ''], applied: ['적용됨', 'ok'], failed: ['실패', 'bad'], reverted: ['되돌림', ''], dismissed: ['안 함', ''] };
+function bidPanel(list) {
+  const prop = list.filter(x => x.status === 'proposed');
+  const hist = list.filter(x => x.status !== 'proposed').slice(0, 15);
+  if (!prop.length && !hist.length) return '';
+  const bidTxt = x => `<span class="bidp-b">${x.old_bid != null ? won(x.old_bid) + '원 → ' : ''}<b>${won(x.new_bid)}원</b></span>`;
+  const when = s => s ? new Date(Date.parse(s) + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') : '';   // 한국시간
+  const histRow = x => `<div class="bidp-r"><span class="bidp-g">${esc(x.group_name || x.ad_id)}</span>` +
+    (x.status === 'applied' || x.status === 'reverted' ? `<span class="bidp-b">${won(x.applied_bid_before ?? x.old_bid ?? 0)}원 → <b>${won(x.new_bid)}원</b></span>` : bidTxt(x)) +
+    `<span class="bidp-st ${BID_ST[x.status]?.[1] || ''}">${BID_ST[x.status]?.[0] || x.status}</span>` +
+    `<span class="bidp-why">${esc(x.error || '')}${x.applied_at ? ' ' + when(x.applied_at) : ''}${x.reverted_at ? ' · 되돌림 ' + when(x.reverted_at) : ''}</span>` +
+    (x.status === 'applied' ? `<button class="btn btn-sm" style="font-size:11px;padding:2px 8px" onclick="revertBid(${x.id})">되돌리기</button>` : '') + '</div>';
+  return `<div class="bidp">` +
+    (prop.length
+      ? `<div class="bidp-h">🛠 입찰가 변경 제안 ${prop.length}건</div><div class="bidp-d">"적용하기"를 누르면 네이버 광고(쇼핑검색)에 바로 반영돼요. 적용 뒤에도 "되돌리기"로 원래 입찰가로 돌릴 수 있어요.</div>` +
+        prop.map(x => `<div class="bidp-r"><span class="bidp-g">${esc(x.group_name || x.ad_id)}</span>${bidTxt(x)}<span class="bidp-why">${esc(x.reason || '')}</span></div>`).join('') +
+        `<div class="bidp-act"><button class="btn btn-green btn-sm" id="bid-apply-btn" onclick="applyBids()">${prop.length}건 적용하기</button>` +
+        `<button class="btn btn-sm" onclick="dismissBids()">이번엔 안 할래요</button></div>`
+      : `<div class="bidp-h">🛠 입찰가 변경 기록</div>`) +
+    (hist.length ? (prop.length ? `<details class="bidp-hist"><summary>지난 변경 기록 ${hist.length}건</summary>${hist.map(histRow).join('')}</details>` : hist.map(histRow).join('')) : '') +
+    `</div>`;
+}
+async function bidAction(action, body) {
+  const res = await apiFetch('/data?action=' + action, { method: 'POST', body: JSON.stringify(body) });
+  const r = await res.json().catch(() => ({}));
+  if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); throw new Error('401'); }
+  if (!res.ok) throw new Error(r.error || res.status);
+  return r;
+}
+async function applyBids() {
+  const prop = (DATA.ads?.bid_changes || []).filter(x => x.status === 'proposed');
+  if (!prop.length) return;
+  const lines = prop.map(x => `· ${x.group_name}: ${x.old_bid != null ? won(x.old_bid) + '원 → ' : ''}${won(x.new_bid)}원`).join('\n');
+  if (!confirm(`네이버 광고 입찰가를 바꿀까요?\n\n${lines}\n\n바로 네이버 광고에 반영돼요.`)) return;
+  const btn = document.getElementById('bid-apply-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '적용하는 중…'; }
+  try {
+    const r = await bidAction('ads_bid_apply', { ids: prop.map(x => x.id) });
+    const ok = (r.results || []).filter(x => x.status === 'applied'), bad = (r.results || []).filter(x => x.status !== 'applied');
+    alert(`적용 완료 ${ok.length}건` + (bad.length ? `\n실패 ${bad.length}건\n` + bad.map(x => `· ${x.group}: ${x.error}`).join('\n') : '') + '\n\n네이버 광고에서 다시 읽어 확인했어요.');
+  } catch (e) { if (e.message !== '401') alert('적용 실패: ' + e.message); }
+  loadAds();
+}
+async function revertBid(id) {
+  const x = (DATA.ads?.bid_changes || []).find(v => v.id === id);
+  if (!x || !confirm(`${x.group_name} 입찰가를 원래 ${won(x.applied_bid_before)}원으로 되돌릴까요?`)) return;
+  try { const r = await bidAction('ads_bid_revert', { id }); alert(`되돌렸어요 (지금 ${won(r.bid)}원)`); }
+  catch (e) { if (e.message !== '401') alert('되돌리기 실패: ' + e.message); }
+  loadAds();
+}
+async function dismissBids() {
+  const prop = (DATA.ads?.bid_changes || []).filter(x => x.status === 'proposed');
+  if (!prop.length || !confirm('이번 제안은 적용하지 않을까요? (네이버 광고는 그대로예요)')) return;
+  try { await bidAction('ads_bid_dismiss', { ids: prop.map(x => x.id) }); } catch (e) { if (e.message !== '401') alert(e.message); }
+  loadAds();
 }
 
 // 일별 광고비 막대 (한 가지 값이라 범례 없음, 막대에 마우스/터치 → 광고비·클릭·전환매출)

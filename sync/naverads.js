@@ -211,4 +211,66 @@ async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shop
   return { kind, estimates: out, errors };
 }
 
-module.exports = { syncAds, configured, call, qs, estimateBids };
+// ── 입찰가 변경 (어드민 "적용하기" — 대표님이 누른 제안만, 쇼핑검색 소재 단위) ──
+// 네이버: GET /ncc/ads/{id} → adAttr.bidAmt 바꿔서 PUT /ncc/ads/{id}?fields=adAttr
+// 안전장치: 50~3,000원, 지금 입찰가의 절반~2배 안에서만. 제안 뒤 네이버에서 입찰가가 바뀌었으면 멈춤
+const BID_MIN = 50, BID_MAX = 3000;
+
+async function currentBid(adId) {
+  const ad = await call('get', `/ncc/ads/${adId}`);
+  const useGroup = !!ad.adAttr?.useGroupBidAmt;
+  let bid = num(ad.adAttr?.bidAmt);
+  if (useGroup) bid = num((await call('get', `/ncc/adgroups/${ad.nccAdgroupId}`)).bidAmt);
+  return { ad, useGroup, bid };
+}
+
+async function putBid(ad, bidAmt, useGroupBidAmt = false) {
+  const body = { ...ad, adAttr: { ...(ad.adAttr || {}), bidAmt, useGroupBidAmt } };
+  return call('put', `/ncc/ads/${ad.nccAdId}`, { fields: 'adAttr' }, body);
+}
+
+async function applyBidChanges({ ids = [], user } = {}) {
+  if (!configured()) throw new Error('네이버 광고 키가 없어요');
+  const { data: rows, error } = await supabase.from('ad_bid_changes').select('*').in('id', ids).eq('status', 'proposed');
+  if (error) throw new Error(error.message);
+  const results = [];
+  for (const r of rows || []) {
+    const done = async (patch) => {
+      await supabase.from('ad_bid_changes').update(patch).eq('id', r.id);
+      results.push({ id: r.id, group: r.group_name, ...patch });
+    };
+    try {
+      const cur = await currentBid(r.ad_id);
+      if (r.old_bid != null && cur.bid !== r.old_bid) {
+        await done({ status: 'failed', error: `제안 뒤 네이버 입찰가가 ${r.old_bid} → ${cur.bid}원으로 바뀌어 있어서 멈췄어요` }); continue;
+      }
+      const nb = Math.round(r.new_bid / 10) * 10;
+      if (nb < BID_MIN || nb > BID_MAX || nb > cur.bid * 2 || nb < cur.bid / 2) {
+        await done({ status: 'failed', error: `안전 범위를 벗어나요 (지금 ${cur.bid}원 → ${nb}원)` }); continue;
+      }
+      await putBid(cur.ad, nb, false);
+      const after = await currentBid(r.ad_id);           // 네이버에 실제로 반영됐는지 다시 읽어서 확인
+      if (after.bid !== nb) { await done({ status: 'failed', error: `네이버 확인 결과 ${after.bid}원 (요청 ${nb}원)` }); continue; }
+      await supabase.from('ad_units').update({ bid_amt: nb, raw_data: after.ad, updated_at: new Date().toISOString() }).eq('id', r.ad_id);
+      await done({ status: 'applied', error: null, applied_bid_before: cur.bid, applied_use_group: cur.useGroup,
+        applied_at: new Date().toISOString(), applied_by: user || 'admin' });
+    } catch (e) {
+      await done({ status: 'failed', error: errText(e) });
+    }
+  }
+  return { results };
+}
+
+async function revertBidChange({ id } = {}) {
+  const { data: r, error } = await supabase.from('ad_bid_changes').select('*').eq('id', id).single();
+  if (error) throw new Error(error.message);
+  if (r.status !== 'applied' || r.applied_bid_before == null) throw new Error('적용된 변경만 되돌릴 수 있어요');
+  const cur = await currentBid(r.ad_id);
+  await putBid(cur.ad, r.applied_bid_before, !!r.applied_use_group);
+  const after = await currentBid(r.ad_id);
+  await supabase.from('ad_units').update({ bid_amt: after.bid, raw_data: after.ad, updated_at: new Date().toISOString() }).eq('id', r.ad_id);
+  await supabase.from('ad_bid_changes').update({ status: 'reverted', reverted_at: new Date().toISOString() }).eq('id', id);
+  return { ok: true, bid: after.bid };
+}
+
+module.exports = { syncAds, configured, call, qs, estimateBids, applyBidChanges, revertBidChange };

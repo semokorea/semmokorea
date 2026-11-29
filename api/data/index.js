@@ -544,6 +544,19 @@ async function postAction(req, payload) {
     return await require('../../sync/naverads').syncAds({ from: payload.from, days: payload.days });
   }
 
+  if (action === 'ads_group_terms') {
+    // 광고그룹에 걸린 키워드·제외키워드 조회 (읽기 전용): { adgroupId }
+    const na = require('../../sync/naverads');
+    const id = String(payload.adgroupId || '');
+    if (!/^grp-[a-z0-9-]+$/.test(id)) throw new Error('adgroupId 형식 오류');
+    const safe = p => na.call('get', p.uri, p.q).then(d => d, e => ({ error: e.response?.status + ' ' + JSON.stringify(e.response?.data || e.message).slice(0, 200) }));
+    const [keywords, restricted] = await Promise.all([
+      safe({ uri: '/ncc/keywords', q: { nccAdgroupId: id } }),
+      safe({ uri: `/ncc/adgroups/${id}/restricted-keywords`, q: { type: 'KEYWORD_PLUS_RESTRICT' } })
+    ]);
+    return { keywords, restricted };
+  }
+
   if (action === 'ads_keywords') {
     // 키워드 월간 검색량 (읽기 전용): { keywords: [...], related: false }
     return await require('../../sync/naverads').keywordVolumes({ keywords: payload.keywords || [], related: !!payload.related });

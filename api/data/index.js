@@ -528,6 +528,7 @@ async function getAds({ days } = {}) {
     bizmoney: bm ? { balance, updated_at: bm.updated_at, days_left: last7 > 0 ? balance / last7 : null } : null,
     diagnosis: { waste, low_ctr: lowCtr, best },
     bid_changes: bidChanges.error ? [] : (bidChanges.data || []),   // 입찰가 변경 제안·기록 (적용하기 버튼)
+    ads_diagnosis: (meta.data || []).find(m => m.key === 'ads_diagnosis')?.value || null,   // 2주마다 자동 진단 기록 { at, summary, next_at }
     has_data: (camps.data || []).length > 0
   };
 }

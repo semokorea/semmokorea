@@ -342,6 +342,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .bidp-act { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .bidp-st { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef1f5; color: var(--text2); white-space: nowrap; }
 .bidp-st.ok { background: #e7f6ee; color: #137a4b; } .bidp-st.bad { background: #fdecea; color: var(--red); }
+.bidp-dt { font-size: 11px; color: var(--text2); margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed #d6e3f3; }
 .bidp-hist { margin-top: 8px; } .bidp-hist summary { font-size: 11px; color: var(--text2); cursor: pointer; }
 .ad-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .ak { background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
@@ -1934,7 +1935,7 @@ function renderAds(d) {
   body.innerHTML =
     (bm ? `<div class="ad-bm${bmWarn ? ' warn' : ''}">비즈머니 잔액 <b>${won(Math.round(bm.balance || 0))}원</b>` +
       (bm.days_left != null ? ` · 최근 7일 평균이면 약 <b>${Math.floor(bm.days_left)}일</b> 버틸 수 있어요${bmWarn ? ' — 충전이 필요해요' : ''}` : '') + '</div>' : '') +
-    bidPanel(d.bid_changes || []) +
+    bidPanel(d.bid_changes || [], d.ads_diagnosis) +
     `<div class="ad-kpis">` +
       tile('광고비', dashMoney(t.cost), `클릭 ${won(t.clk)} · 클릭당 ${won(Math.round(t.cpc))}원`) +
       tile('광고 전환매출', dashMoney(t.conv_amt), `전환 ${(+t.conv).toFixed(0)}건`) +
@@ -1954,18 +1955,26 @@ function renderAds(d) {
 
 // 입찰가 변경 제안: 적용하기를 누르면 서버가 네이버 광고에 반영하고 다시 읽어서 확인한다. 적용된 건 되돌리기 가능
 const BID_ST = { proposed: ['제안', ''], applied: ['적용됨', 'ok'], failed: ['실패', 'bad'], reverted: ['되돌림', ''], dismissed: ['안 함', ''] };
-function bidPanel(list) {
+function bidPanel(list, diag) {
   const prop = list.filter(x => x.status === 'proposed');
   const hist = list.filter(x => x.status !== 'proposed').slice(0, 15);
-  if (!prop.length && !hist.length) return '';
+  if (!prop.length && !hist.length && !diag) return '';
   const bidTxt = x => `<span class="bidp-b">${x.old_bid != null ? won(x.old_bid) + '원 → ' : ''}<b>${won(x.new_bid)}원</b></span>`;
   const when = s => s ? new Date(Date.parse(s) + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') : '';   // 한국시간
   const histRow = x => `<div class="bidp-r"><span class="bidp-g">${esc(x.group_name || x.ad_id)}</span>` +
     (x.status === 'applied' || x.status === 'reverted' ? `<span class="bidp-b">${won(x.applied_bid_before ?? x.old_bid ?? 0)}원 → <b>${won(x.new_bid)}원</b></span>` : bidTxt(x)) +
     `<span class="bidp-st ${BID_ST[x.status]?.[1] || ''}">${BID_ST[x.status]?.[0] || x.status}</span>` +
-    `<span class="bidp-why">${esc(x.error || '')}${x.applied_at ? ' ' + when(x.applied_at) : ''}${x.reverted_at ? ' · 되돌림 ' + when(x.reverted_at) : ''}</span>` +
+    `<span class="bidp-why">${esc(x.error || '')}${x.proposed_at ? ' 제안 ' + when(x.proposed_at).slice(0, 5) + ' ·' : ''}${x.applied_at ? ' 적용 ' + when(x.applied_at) : ''}${x.reverted_at ? ' · 되돌림 ' + when(x.reverted_at) : ''}</span>` +
     (x.status === 'applied' ? `<button class="btn btn-sm" style="font-size:11px;padding:2px 8px" onclick="revertBid(${x.id})">되돌리기</button>` : '') + '</div>';
-  return `<div class="bidp">` +
+  // 최근 제안 날짜 · 최근 진단(2주마다 자동) · 다음 진단 예정
+  const lastProp = list.reduce((m, x) => (x.proposed_at && (!m || x.proposed_at > m) ? x.proposed_at : m), null);
+  const dates = [
+    lastProp ? `최근 제안 <b>${when(lastProp)}</b>` : '',
+    diag?.at ? `최근 진단 <b>${when(diag.at)}</b>${diag.summary ? ` (${esc(diag.summary)})` : ''}` : '',
+    diag?.next_at ? `다음 진단 ${esc(String(diag.next_at).slice(5, 10))}` : ''
+  ].filter(Boolean).join(' · ');
+  const datesRow = dates ? `<div class="bidp-dt">${dates}</div>` : '';
+  return `<div class="bidp">` + datesRow +
     (prop.length
       ? `<div class="bidp-h">🛠 입찰가 변경 제안 ${prop.length}건</div><div class="bidp-d">"적용하기"를 누르면 네이버 광고(쇼핑검색)에 바로 반영돼요. 적용 뒤에도 "되돌리기"로 원래 입찰가로 돌릴 수 있어요.</div>` +
         prop.map(x => `<div class="bidp-r"><span class="bidp-g">${esc(x.group_name || x.ad_id)}</span>${bidTxt(x)}<span class="bidp-why">${esc(x.reason || '')}</span></div>`).join('') +

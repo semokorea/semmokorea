@@ -37,7 +37,7 @@ function qs(params = {}) {
   return s ? '?' + s : '';
 }
 
-async function call(method, uri, params) {
+async function call(method, uri, params, body) {
   const k = keys();
   const ts = String(Date.now());
   const sig = crypto.createHmac('sha256', k.secretKey).update(`${ts}.${method.toUpperCase()}.${uri}`).digest('base64');
@@ -51,6 +51,7 @@ async function call(method, uri, params) {
       'X-Customer': k.customerId,
       'X-Signature': sig
     },
+    data: body,
     timeout: 20000
   });
   return res.data;
@@ -189,4 +190,25 @@ async function syncAds({ days = 3, from } = {}) {
   return { synced, errors, next, done: !next, error: errMsg || null, message };
 }
 
-module.exports = { syncAds, configured, call, qs };
+// ── 순위별 예상 입찰가 (네이버 "예상 입찰가" 조회 — 읽기 전용, 광고는 바뀌지 않음) ──
+// 쇼핑검색: POST /npla-estimate/average-position-bid/keyword, 파워링크: POST /estimate/average-position-bid/keyword
+// body { device: 'MOBILE'|'PC', items: [{ key: 검색어, position: 1 }] }
+async function estimateBids({ keywords = [], positions = [1, 2, 3], kind = 'shopping' } = {}) {
+  if (!configured()) return { skipped: true };
+  const uri = kind === 'powerlink' ? '/estimate/average-position-bid/keyword' : '/npla-estimate/average-position-bid/keyword';
+  const out = [];
+  const errors = [];
+  for (const device of ['MOBILE', 'PC']) {
+    const items = [];
+    for (const k of keywords.slice(0, 40)) for (const p of positions) items.push({ key: k, position: p });
+    for (let i = 0; i < items.length; i += 100) {
+      try {
+        const r = await call('post', uri, null, { device, items: items.slice(i, i + 100) });
+        for (const e of (r?.estimate || [])) out.push({ device, keyword: e.keyword, position: e.position, bid: e.bid });
+      } catch (e) { errors.push(`${device}: ${errText(e)}`); }
+    }
+  }
+  return { kind, estimates: out, errors };
+}
+
+module.exports = { syncAds, configured, call, qs, estimateBids };

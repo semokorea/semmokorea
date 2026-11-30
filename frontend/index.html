@@ -422,6 +422,20 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .item-tbl td { padding: 5px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .item-inp { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 5px; font-size: 12px; font-family: inherit; }
 .item-inp:focus { outline: none; border-color: var(--green); }
+.item-tbl .it-no { text-align: center; color: var(--text3); font-size: 11px; }
+.item-tbl .it-qty input, .item-tbl .it-price input { text-align: right; }
+.item-tbl .it-amt { text-align: right; font-size: 12px; color: var(--green); font-weight: 600; padding: 4px 6px; }
+.item-tbl .it-del { text-align: center; }
+.item-tbl .it-del button { background: none; border: none; cursor: pointer; color: var(--red); font-size: 16px; padding: 2px 6px; }
+/* 휴대폰: 품목 한 줄을 카드처럼 — 품목명은 한 줄 전체, 수량·단가·금액은 아랫줄 */
+@media (max-width: 640px) {
+  .item-tbl thead { display: none; }
+  .item-tbl tr { display: grid; grid-template-columns: 18px 1fr 1fr 74px 30px; grid-template-areas: "no name name name del" "no qty price amt del"; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .item-tbl td { border: none; padding: 0; }
+  .item-tbl .it-no { grid-area: no; } .item-tbl .it-name { grid-area: name; } .item-tbl .it-qty { grid-area: qty; }
+  .item-tbl .it-price { grid-area: price; } .item-tbl .it-amt { grid-area: amt; padding: 0; } .item-tbl .it-del { grid-area: del; }
+  .item-tbl .item-inp { font-size: 16px; padding: 8px 9px; }   /* 16px 미만이면 iOS가 입력 때 화면을 확대함 */
+}
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
 .quote-sum { background: var(--green-l); border-radius: var(--radius-sm); padding: 10px 12px; }
@@ -1104,10 +1118,10 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       </div>
       <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px">품목 (최대 10개)</div>
       <table class="item-tbl">
-        <thead><tr><th style="width:24px">No.</th><th>품목명 / 규격</th><th style="width:55px;text-align:right">수량</th><th style="width:75px;text-align:right">단가</th><th style="width:80px;text-align:right">금액</th><th style="width:24px"></th></tr></thead>
+        <thead><tr><th style="width:24px">No.</th><th>품목명 / 규격</th><th style="width:66px;text-align:right">수량</th><th style="width:92px;text-align:right">단가</th><th style="width:80px;text-align:right">금액</th><th style="width:24px"></th></tr></thead>
         <tbody id="m-item-tbody"></tbody>
       </table>
-      <button class="add-item-btn" id="m-add-btn" onclick="mAddItem()">+ 품목 추가 (<span id="m-ic">0</span>/10)</button>
+      <button class="add-item-btn" id="m-add-btn" onclick="itemAdd('m')">+ 품목 추가 (<span id="m-ic">0</span>/10)</button>
       <div class="quote-sum" id="m-qsum">
         <div class="qsum-row"><span>배송비</span><input type="number" id="m-ship" placeholder="0" oninput="mCalc()" style="width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;text-align:right"></div>
         <div class="qsum-row"><span>공급가액</span><span id="m-supply">0원</span></div>
@@ -1188,8 +1202,12 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-inner">
       <div class="modal-title">OEM 신규 주문 등록</div>
       <div class="form-grid"><div class="form-field"><label>거래처 *</label><select class="client-select" id="oo-client"></select></div><div class="form-field"><label>납품예정일</label><input type="date" id="oo-due"></div></div>
-      <div class="form-field"><label>주문 내용 *</label><input id="oo-title" placeholder="예: 린넨 블라우스 500pcs" maxlength="200"></div>
-      <div class="form-grid"><div class="form-field"><label>수량 *</label><input id="oo-qty" type="number" placeholder="0" inputmode="numeric" min="1" oninput="ooCalc()"></div><div class="form-field"><label>단가 (원)</label><input id="oo-price" type="number" placeholder="0" inputmode="numeric" min="0" oninput="ooCalc()"></div></div>
+      <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px">품목 * (최대 10개)</div>
+      <table class="item-tbl">
+        <thead><tr><th style="width:24px">No.</th><th>품목명 / 규격</th><th style="width:66px;text-align:right">수량</th><th style="width:92px;text-align:right">단가</th><th style="width:80px;text-align:right">금액</th><th style="width:24px"></th></tr></thead>
+        <tbody id="oo-item-tbody"></tbody>
+      </table>
+      <button class="add-item-btn" id="oo-add-btn" onclick="itemAdd('oo')">+ 품목 추가 (<span id="oo-ic">0</span>/10)</button>
       <div style="font-size:12px;color:var(--text2);margin-bottom:8px" id="oo-sum">공급가액 0원 · 부가세 0원</div>
       <div class="form-field"><label>메모</label><textarea id="oo-memo" rows="2"></textarea></div>
       <div id="oo-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
@@ -1425,7 +1443,8 @@ function oemTab(t) {
 // ── FAB ──
 function onFab() {
   const isShop = document.getElementById('page-shop').classList.contains('active');
-  if (isShop) openQuoteModal();
+  const onQuoteTab = document.getElementById('op-quote')?.classList.contains('active');
+  if (isShop || onQuoteTab) openQuoteModal();
   else openOemOrderModal();
 }
 
@@ -1458,54 +1477,74 @@ function doDownload() {
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-// ── 견적서 품목 (최대 10개) ──
-let mIC = 0;   // 현재 품목 줄 수
-let mSeq = 0;  // 줄 id용 일련번호 (삭제 후 추가해도 id가 겹치지 않게)
-function mInitItems() { mIC=0; document.getElementById('m-item-tbody').innerHTML=''; mAddItem(); mAddItem(); mAddItem(); }
-function mRenumber() {
-  document.querySelectorAll('#m-item-tbody tr').forEach((r, i) => r.firstElementChild.textContent = i + 1);
+// ── 품목 목록 (최대 10개) — 견적서(m)·OEM 주문 등록(oo)이 같이 쓴다 ──
+// 각 목록: tbody #<p>-item-tbody, 추가 버튼 #<p>-add-btn, 개수 #<p>-ic, 합계 계산 함수 calc
+const ITEM_LISTS = { m: { n: 0, calc: () => mCalc() }, oo: { n: 0, calc: () => ooCalc() } };
+let itemSeq = 0;   // 줄 id용 일련번호 (삭제 후 추가해도 id가 겹치지 않게)
+function itemsInit(p, count = 3) { ITEM_LISTS[p].n = 0; document.getElementById(p + '-item-tbody').innerHTML = ''; for (let i = 0; i < count; i++) itemAdd(p); }
+function itemsSync(p) {
+  const L = ITEM_LISTS[p];
+  document.querySelectorAll('#' + p + '-item-tbody tr').forEach((r, i) => r.firstElementChild.textContent = i + 1);
+  document.getElementById(p + '-ic').textContent = L.n;
+  document.getElementById(p + '-add-btn').style.display = L.n >= 10 ? 'none' : 'block';
+  L.calc();
 }
-function mAddItem() {
-  if (mIC >= 10) { alert('최대 10개까지 추가 가능합니다.'); return; }
-  mIC++; mSeq++;
-  const n = mSeq;
+function itemAdd(p) {
+  const L = ITEM_LISTS[p];
+  if (L.n >= 10) { alert('최대 10개까지 추가 가능합니다.'); return null; }
+  L.n++;
+  const n = ++itemSeq;
   const tr = document.createElement('tr');
-  tr.id = 'mir-'+n;
-  tr.innerHTML = `<td style="text-align:center;color:var(--text3);font-size:11px"></td>
-    <td><input class="item-inp" placeholder="품목명/규격" maxlength="200" oninput="mCalc()"></td>
-    <td><input class="item-inp" type="number" placeholder="0" min="1" style="text-align:right" oninput="mRowCalc(${n})"></td>
-    <td><input class="item-inp" type="number" placeholder="0" min="0" style="text-align:right" oninput="mRowCalc(${n})"></td>
-    <td style="text-align:right;font-size:12px;color:var(--green);font-weight:600;padding:4px 6px" id="mrt-${n}">0</td>
-    <td style="text-align:center"><button onclick="mDelItem(${n})" style="background:none;border:none;cursor:pointer;color:var(--red);font-size:16px;padding:2px">×</button></td>`;
-  document.getElementById('m-item-tbody').appendChild(tr);
-  mRenumber();
-  document.getElementById('m-ic').textContent = mIC;
-  document.getElementById('m-add-btn').style.display = mIC>=10?'none':'block';
-  mCalc();
+  tr.id = 'ir-' + n;
+  tr.innerHTML = `<td class="it-no"></td>
+    <td class="it-name"><input class="item-inp" placeholder="품목명/규격" maxlength="200" oninput="ITEM_LISTS['${p}'].calc()"></td>
+    <td class="it-qty"><input class="item-inp" type="number" placeholder="수량" inputmode="numeric" min="1" oninput="itemRowCalc(${n})"></td>
+    <td class="it-price"><input class="item-inp" type="number" placeholder="단가" inputmode="numeric" min="0" oninput="itemRowCalc(${n})"></td>
+    <td class="it-amt" id="irt-${n}">0</td>
+    <td class="it-del"><button type="button" onclick="itemDel('${p}', ${n})" aria-label="품목 삭제">×</button></td>`;
+  document.getElementById(p + '-item-tbody').appendChild(tr);
+  itemsSync(p);
+  return tr;
 }
-function mDelItem(idx) {
-  if (mIC <= 1) { alert('최소 1개 필요합니다.'); return; }
-  const el = document.getElementById('mir-'+idx);
-  if (el) { el.remove(); mIC--; }
-  mRenumber();
-  document.getElementById('m-ic').textContent = mIC;
-  document.getElementById('m-add-btn').style.display = 'block';
-  mCalc();
+function itemDel(p, n) {
+  const L = ITEM_LISTS[p];
+  if (L.n <= 1) { alert('최소 1개 필요합니다.'); return; }
+  const el = document.getElementById('ir-' + n);
+  if (el) { el.remove(); L.n--; }
+  itemsSync(p);
 }
-function mRowCalc(idx) {
-  const row = document.getElementById('mir-'+idx);
+function itemRowCalc(n) {
+  const row = document.getElementById('ir-' + n);
   if (!row) return;
   const ins = row.querySelectorAll('input[type=number]');
-  const tot = (parseInt(ins[0].value)||0)*(parseInt(ins[1].value)||0);
-  document.getElementById('mrt-'+idx).textContent = tot.toLocaleString();
-  mCalc();
+  document.getElementById('irt-' + n).textContent = ((parseInt(ins[0].value) || 0) * (parseInt(ins[1].value) || 0)).toLocaleString();
+  ITEM_LISTS[row.closest('tbody').id.replace('-item-tbody', '')].calc();
 }
-function mCalc() {
+function itemsSupply(p) {
   let sup = 0;
-  document.querySelectorAll('#m-item-tbody tr').forEach(r => {
+  document.querySelectorAll('#' + p + '-item-tbody tr').forEach(r => {
     const ins = r.querySelectorAll('input[type=number]');
-    sup += (parseInt(ins[0]?.value)||0)*(parseInt(ins[1]?.value)||0);
+    sup += (parseInt(ins[0]?.value) || 0) * (parseInt(ins[1]?.value) || 0);
   });
+  return sup;
+}
+// 입력된 줄만 [{ product_name, quantity, unit_price }]
+function itemsRead(p) {
+  return [...document.querySelectorAll('#' + p + '-item-tbody tr')].map(r => {
+    const ins = r.querySelectorAll('input');
+    return { product_name: ins[0].value.trim(), quantity: parseInt(ins[1].value) || 0, unit_price: parseInt(ins[2].value) || 0 };
+  }).filter(i => i.product_name || i.quantity || i.unit_price);
+}
+function itemsCheck(items) {
+  if (!items.length) return '품목을 1개 이상 입력하세요.';
+  const bad = items.find(i => !i.product_name || i.quantity < 1 || i.unit_price < 0);
+  if (bad) return bad.product_name ? `"${bad.product_name}" 수량을 1 이상 입력하세요.` : '품목명이 비어 있는 줄이 있습니다.';
+  return '';
+}
+function mInitItems() { itemsInit('m'); }
+function mAddItem() { return itemAdd('m'); }
+function mCalc() {
+  const sup = itemsSupply('m');
   const ship = parseInt(document.getElementById('m-ship')?.value)||0;
   const vat = Math.round(sup*.1);
   const grand = sup+vat+ship;
@@ -2922,7 +2961,8 @@ async function saveStock() {
 // ── OEM 주문 등록 ──
 function openOemOrderModal() {
   const err = document.getElementById('oo-err');
-  ['oo-title', 'oo-qty', 'oo-price', 'oo-memo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('oo-memo').value = '';
+  itemsInit('oo', 1);
   document.getElementById('oo-due').value = '';
   err.textContent = (DATA.oem?.clients || []).length ? '' : '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)';
   ooCalc();
@@ -2930,7 +2970,7 @@ function openOemOrderModal() {
 }
 
 function ooCalc() {
-  const sup = (parseInt(document.getElementById('oo-qty').value) || 0) * (parseInt(document.getElementById('oo-price').value) || 0);
+  const sup = itemsSupply('oo');
   document.getElementById('oo-sum').textContent = `공급가액 ${won(sup)}원 · 부가세 ${won(Math.round(sup * 0.1))}원 · 합계 ${won(sup + Math.round(sup * 0.1))}원`;
 }
 
@@ -2940,15 +2980,12 @@ async function saveOemOrder() {
   const body = {
     client_id:   document.getElementById('oo-client').value,
     expected_dt: document.getElementById('oo-due').value || null,
-    title:       document.getElementById('oo-title').value.trim(),
-    quantity:    parseInt(document.getElementById('oo-qty').value) || 0,
-    unit_price:  parseInt(document.getElementById('oo-price').value) || 0,
+    items:       itemsRead('oo'),
     memo:        document.getElementById('oo-memo').value.trim()
   };
   if (!body.client_id) { err.textContent = '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)'; return; }
-  if (!body.title) { err.textContent = '주문 내용을 입력하세요.'; return; }
-  if (body.quantity < 1) { err.textContent = '수량을 1 이상 입력하세요.'; return; }
-  if (body.unit_price < 0) { err.textContent = '단가가 올바르지 않습니다.'; return; }
+  const itemErr = itemsCheck(body.items);
+  if (itemErr) { err.textContent = itemErr; return; }
   err.textContent = '';
   btn.disabled = true;
   try {
@@ -3080,15 +3117,13 @@ function openQuoteModal(id) {
 
   if (q) {
     const items = (q.oem_quotation_items || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-    mIC = 0;
-    document.getElementById('m-item-tbody').innerHTML = '';
+    itemsInit('m', 0);
     (items.length ? items : [{}]).forEach(it => {
-      mAddItem();
-      const ins = document.getElementById('m-item-tbody').lastElementChild.querySelectorAll('input');
+      const ins = itemAdd('m').querySelectorAll('input');
       ins[0].value = it.product_name ? it.product_name + (it.spec ? ' ' + it.spec : '') : '';
       ins[1].value = it.quantity ?? '';
       ins[2].value = it.unit_price ?? '';
-      mRowCalc(mSeq);
+      itemRowCalc(itemSeq);
     });
     document.getElementById('qt-client').value = q.client_id;
     document.getElementById('qt-valid').value = q.valid_until ? fmtDate(q.valid_until) : '';
@@ -3131,10 +3166,7 @@ async function deleteQuote() {
 
 async function saveQuote(thenPdf) {
   const err = document.getElementById('qt-err');
-  const items = [...document.querySelectorAll('#m-item-tbody tr')].map(r => {
-    const ins = r.querySelectorAll('input');
-    return { product_name: ins[0].value.trim(), quantity: parseInt(ins[1].value) || 0, unit_price: parseInt(ins[2].value) || 0 };
-  }).filter(i => i.product_name || i.quantity || i.unit_price);
+  const items = itemsRead('m');
   const body = {
     client_id:    document.getElementById('qt-client').value,
     valid_until:  document.getElementById('qt-valid').value || null,
@@ -3144,9 +3176,8 @@ async function saveQuote(thenPdf) {
     items
   };
   if (!body.client_id) { err.textContent = '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)'; return; }
-  if (!items.length) { err.textContent = '품목을 1개 이상 입력하세요.'; return; }
-  const bad = items.find(i => !i.product_name || i.quantity < 1 || i.unit_price < 0);
-  if (bad) { err.textContent = bad.product_name ? `"${bad.product_name}" 수량을 1 이상 입력하세요.` : '품목명이 비어 있는 줄이 있습니다.'; return; }
+  const itemErr = itemsCheck(items);
+  if (itemErr) { err.textContent = itemErr; return; }
   if (body.shipping_fee < 0) { err.textContent = '배송비가 올바르지 않습니다.'; return; }
   err.textContent = '';
   document.querySelectorAll('.qt-save').forEach(b => b.disabled = true);

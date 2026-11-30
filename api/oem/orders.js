@@ -1,9 +1,10 @@
 // api/oem/orders.js
 // POST  /api/oem/orders        — OEM 주문 등록
 // PATCH /api/oem/orders?id=... — 진행 단계 업데이트 (아래 updateStage 참고)
-// body: { client_id, title, expected_dt, quantity, unit_price, memo }
+// body: { client_id, expected_dt, memo, items: [{ product_name, quantity, unit_price }] (최대 10개) }
+//   (예전 형식 { title, quantity, unit_price } 도 품목 1개로 받는다)
 // 주문번호는 OEM-YYMM-NNN (KST 기준 월별 일련번호), 상태는 'received'(주문 접수)로 시작.
-// total_amount = 공급가액(수량×단가), vat_amount = 10%
+// total_amount = 공급가액(품목 수량×단가 합), vat_amount = 10%, title = 첫 품목명 (+ ' 외 N건')
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
 
@@ -115,20 +116,30 @@ async function updateStage(req, res) {
 // ── POST: 주문 등록 ──
 async function createOrder(req, res) {
   const b = req.body || {};
-  const title = String(b.title || '').trim();
-  const quantity = toInt(b.quantity);
-  const unit_price = toInt(b.unit_price);
   const expected_dt = b.expected_dt ? String(b.expected_dt).slice(0, 10) : null;
+  const rawItems = Array.isArray(b.items) ? b.items : [{ product_name: b.title, quantity: b.quantity, unit_price: b.unit_price }];
 
   if (!b.client_id) return res.status(400).json({ error: '거래처를 선택하세요.' });
-  if (!title) return res.status(400).json({ error: '주문 내용을 입력하세요.' });
-  if (title.length > 200) return res.status(400).json({ error: '주문 내용은 200자 이하로 입력하세요.' });
-  if (!(quantity > 0)) return res.status(400).json({ error: '수량을 1 이상 입력하세요.' });
-  if (!(unit_price >= 0)) return res.status(400).json({ error: '단가가 올바르지 않습니다.' });
+  if (!rawItems.length) return res.status(400).json({ error: '품목을 1개 이상 입력하세요.' });
+  if (rawItems.length > 10) return res.status(400).json({ error: '품목은 최대 10개까지 입력할 수 있습니다.' });
+  const items = [];
+  for (const it of rawItems) {
+    const product_name = String(it?.product_name || '').trim();
+    const quantity = toInt(it?.quantity);
+    const unit_price = toInt(it?.unit_price);
+    if (!product_name) return res.status(400).json({ error: '품목명이 비어 있는 줄이 있습니다.' });
+    if (product_name.length > 200) return res.status(400).json({ error: '품목명은 200자 이하로 입력하세요.' });
+    if (!(quantity > 0)) return res.status(400).json({ error: `"${product_name}" 수량을 1 이상 입력하세요.` });
+    if (!(unit_price >= 0)) return res.status(400).json({ error: `"${product_name}" 단가가 올바르지 않습니다.` });
+    if (quantity * unit_price > MAX_INT) return res.status(400).json({ error: `"${product_name}" 금액이 너무 큽니다.` });
+    items.push({ product_name, quantity, unit_price, total_price: quantity * unit_price });
+  }
   if (expected_dt && !/^\d{4}-\d{2}-\d{2}$/.test(expected_dt)) return res.status(400).json({ error: '납품예정일이 올바르지 않습니다.' });
 
-  const total_amount = quantity * unit_price;
+  const total_amount = items.reduce((s, it) => s + it.total_price, 0);
   if (total_amount > MAX_INT) return res.status(400).json({ error: '주문 금액이 너무 큽니다.' });
+  const first = items[0].product_name;
+  const title = (items.length > 1 ? `${first.slice(0, 180)} 외 ${items.length - 1}건` : first);
 
   const { data: client, error: clErr } = await supabase
     .from('oem_clients').select('id').eq('id', b.client_id).maybeSingle();
@@ -163,13 +174,8 @@ async function createOrder(req, res) {
   }
   if (!order) return res.status(409).json({ error: '주문번호 생성에 실패했습니다. 다시 시도하세요.' });
 
-  const { error: itemErr } = await supabase.from('oem_order_items').insert({
-    oem_order_id: order.id,
-    product_name: title,
-    quantity,
-    unit_price,
-    total_price:  total_amount
-  });
+  const { error: itemErr } = await supabase.from('oem_order_items')
+    .insert(items.map(it => ({ oem_order_id: order.id, ...it })));
   if (itemErr) {
     // 품목 저장 실패 시 주문도 되돌려 반쪽 데이터가 남지 않게 한다
     await supabase.from('oem_orders').delete().eq('id', order.id);

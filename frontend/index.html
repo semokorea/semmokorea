@@ -636,8 +636,12 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-footer { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--white); position: sticky; bottom: 0; }
 .modal-footer .btn { flex: 1; }
-#m-quote-view .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; }
-#m-quote-view .modal-footer .btn { white-space: nowrap; padding-left: 4px; padding-right: 4px; min-width: 0; }
+#m-quote-view .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; flex-wrap: wrap; row-gap: 6px; }
+#m-quote-view .modal-footer .btn { white-space: nowrap; padding-left: 6px; padding-right: 6px; min-width: 0; font-size: 12px; }
+/* 모바일에서는 버튼 5개가 한 줄에 다 안 들어가서 3+2 레이아웃으로 접음 */
+@media (max-width: 640px) {
+  #m-quote-view .modal-footer .btn { flex: 1 1 calc(33.333% - 4px); margin-right: 0 !important; }
+}
 
 /* ── 매출 미니차트 ── */
 .mini-chart { display: flex; gap: 4px; align-items: flex-end; height: 72px; padding: 4px 14px; }

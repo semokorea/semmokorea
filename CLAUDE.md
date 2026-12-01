@@ -36,6 +36,13 @@
 - 서버리스 함수 개수: **Hobby 12개 제한 중 11개 사용** → 새 기능은 기존 파일에 메서드/action으로 붙일 것
 - 테스트 방식: 이 PC엔 Node가 없음 → 로컬 정적 서버(`scratchpad/serve.ps1`, 포트 8765) + 브라우저에서 API 파일을 가짜 supabase로 실행해 검증. 실서버 확인은 Supabase MCP(SQL) + 중계 서버 Squid 로그 + Vercel Logs 화면
 
+### 📱 PC 없이 휴대폰에서 작업 (클라우드 세션, 2026-12-01)
+- 휴대폰 Claude 앱 → Code → 저장소 `semokorea/semmokorea`로 새 세션. 작업은 클라우드 컨테이너에서 돌아서 **사무실 PC가 꺼져 있어도 됨**
+- 클라우드에서 되는 것: 코드 수정, git push(작업 브랜치 → 허락받으면 main 반영 = Vercel 자동 배포), Supabase MCP(SQL), Vercel MCP(배포 상태·로그)
+- 클라우드 테스트: Node·Playwright가 있음 → `python3 -m http.server`로 frontend를 띄워 휴대폰 크기(390px) 화면 캡처, API 파일은 Node에서 가짜 supabase로 실행
+- 안 되는 것: 중계 서버 SSH(키가 PC에만 있음), Vercel 환경변수 값 입력(대표님이 직접), 운영 사이트(semokorea.vercel.app) 직접 접속(클라우드 네트워크 허용 목록에 없음 → 배포 확인은 Vercel MCP로)
+- 컨테이너는 세션이 끝나면 사라짐 → 작업은 반드시 commit + push
+
 ### ❌ 남은 작업
 1. **쿠팡 Wing 연결 확인 + 서플라이어허브 발주 엑셀 업로드** — 아래 "쇼핑몰 연동 현황" 참고 (에이블리·지그재그는 연동 안 하기로 함)
 2. 자동 수집: **매일 08:00 · 12:00 · 18:00(KST)** Vercel Cron 3개(`vercel.json`, UTC 23·3·9시, Hobby는 예약당 하루 1번·시간대 안에서 최대 59분 지연). 더 자주 하려면 cron-job.org 등이 `/api/cron/sync`를 `Authorization: Bearer <CRON_SECRET>`로 호출

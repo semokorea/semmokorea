@@ -108,7 +108,7 @@
 - `oem_orders.status` 값 규칙(프론트 `OEM_STATUS`/`OEM_FLOW`): `quoted`(견적서발행, 견적서 저장 시 자동 생성) → `received`(주문접수) → `sample`(샘플진행중) → `production`(메인진행중) → `factory, china, sea, customs, cleared`(= 주문관리의 '출고중', 해운 세부 단계) → `delivered`(납품완료) → `settled`(정산완료), `cancelled`. 주문관리 드롭다운과 해운진행 타임라인이 같은 값을 써서 자동 연동. quoted→진행으로 바뀌면 연결된 견적서가 confirmed. 단계별 날짜 이력 테이블은 아직 없음
 - 견적서 상태: `draft | sent | confirmed`
 - (2026-12-01) **OEM 제안서**: 표 `oem_proposals`·`oem_proposal_items`(제품당 features 긴 글 + photos jsonb [{url,path}] 최대 6장), 사진은 Supabase Storage 공개 버킷 `oem-proposals`(`db/add_oem_proposals.sql`). API는 `api/oem/quotes.js?type=proposal`(로직 `utils/oemProposals.js`, 함수 개수 그대로 11개): 저장·수정·상태·삭제, `action=photo`(화면에서 긴 변 1600px JPEG로 줄여 1장씩), `action=adopt`(같은 제품·수량·단가로 견적서 생성 → 같은 주문을 quoted로). 제안서 저장 시 주문관리에 **`proposed`(제안단계)** 주문 생성 — 상태 흐름 맨 앞. 채택해 만든 견적서를 지우면 주문은 삭제 대신 proposed로, 제안서는 sent로 되돌림
-- 제안서 PDF는 '내용 맞춤'(`renderProposalPages`): 표지 다음에 제품을 이어 배치(제품은 쪽을 넘겨 자르지 않음), 특징 칸은 글 길이만큼, 쪽에 남는 공간은 사진을 키워 채움(60~170mm). 표지에 제품이 못 들어가면 '제안 제품 한눈에 보기'(대표 사진)로 채움
+- 제안서 PDF는 '내용 맞춤'(`renderProposalPages`): 표지 다음에 제품을 이어 배치(제품은 쪽을 넘겨 자르지 않음), 특징 칸은 글 길이만큼. **사진은 정사각형 칸에 한 줄 2장, 잘리지 않게(contain)** — 한 변 최대 88.5mm, 쪽에 안 들어가면 50mm까지 줄임(2026-12-01 대표님 요청). 표지에 제품이 못 들어가면 '제안 제품 한눈에 보기'(대표 사진, 정사각형)로 채움. 보내기 창: PDF·쪽별 JPG를 미리 만들고 카카오톡/위챗(휴대폰 공유 창)·저장 선택
 - 견적서·제안서 PDF 모두 **웹 글꼴 안 씀**(기기 한글 글꼴) — html2canvas가 구글 폰트 로딩 전에 그리면 띄어쓰기가 사라짐 (2026-12-01 수정)
 - (2026-12-01) OEM 세금계산서: `oem_orders.invoice_issued`(기본 false)·`invoice_dt` (`db/add_oem_invoice.sql`). 주문관리 모든 주문에 [발행전|발행완료] 버튼 → `PATCH /api/oem/orders?id= {invoice_issued}`. 필터 '계산서 발행전'은 견적서발행·취소 제외
 

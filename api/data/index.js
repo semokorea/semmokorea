@@ -204,7 +204,7 @@ async function getOem() {
       .from('oem_orders')
       .select(`
         id, order_no, status, title, total_amount, vat_amount, shipping_fee,
-        order_dt, expected_dt, delivered_dt, settled_dt, memo, client_id,
+        order_dt, expected_dt, delivered_dt, settled_dt, memo, client_id, invoice_issued, invoice_dt,
         oem_clients ( name ),
         oem_order_items ( product_name, spec, quantity, unit_price, total_price ),
         oem_shipments ( carrier, tracking_no, shipped_dt, delivered_dt, memo )
@@ -257,7 +257,9 @@ async function getOem() {
       quoted:       orderRows.filter(o => o.status === 'quoted').length,
       due_this_month: orderRows.filter(o => o.expected_dt && o.expected_dt.slice(0, 7) === monthStart.slice(0, 7)
                                         && !NOT_ACTIVE.includes(o.status)).length,
-      unsettled:    orderRows.filter(o => o.status === 'delivered').length
+      unsettled:    orderRows.filter(o => o.status === 'delivered').length,
+      // 계산서 발행전: 견적 단계(quoted)·취소는 아직/더는 계산서 대상이 아니라 뺀다
+      invoice_pending: orderRows.filter(o => !o.invoice_issued && !['quoted', 'cancelled'].includes(o.status)).length
     }
   };
 }

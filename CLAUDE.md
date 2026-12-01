@@ -107,6 +107,7 @@
 - `shipments.order_id`에는 UNIQUE가 없어 `upsert(onConflict:'order_id')`가 실패함 → `api/shipments/bulk.js`는 조회 후 update/insert
 - `oem_orders.status` 값 규칙(프론트 `OEM_STATUS`/`OEM_FLOW`): `quoted`(견적서발행, 견적서 저장 시 자동 생성) → `received`(주문접수) → `sample`(샘플진행중) → `production`(메인진행중) → `factory, china, sea, customs, cleared`(= 주문관리의 '출고중', 해운 세부 단계) → `delivered`(납품완료) → `settled`(정산완료), `cancelled`. 주문관리 드롭다운과 해운진행 타임라인이 같은 값을 써서 자동 연동. quoted→진행으로 바뀌면 연결된 견적서가 confirmed. 단계별 날짜 이력 테이블은 아직 없음
 - 견적서 상태: `draft | sent | confirmed`
+- (2026-12-01) OEM 세금계산서: `oem_orders.invoice_issued`(기본 false)·`invoice_dt` (`db/add_oem_invoice.sql`). 주문관리 모든 주문에 [발행전|발행완료] 버튼 → `PATCH /api/oem/orders?id= {invoice_issued}`. 필터 '계산서 발행전'은 견적서발행·취소 제외
 
 ---
 

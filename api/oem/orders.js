@@ -1,6 +1,7 @@
 // api/oem/orders.js
 // POST  /api/oem/orders        — OEM 주문 등록
 // PATCH /api/oem/orders?id=... — 진행 단계 업데이트 (아래 updateStage 참고)
+// PATCH /api/oem/orders?id=... { invoice_issued: true|false } — 세금계산서 발행 여부만 변경 (아래 updateInvoice)
 // body: { client_id, expected_dt, memo, items: [{ product_name, quantity, unit_price }] (최대 10개) }
 //   (예전 형식 { title, quantity, unit_price } 도 품목 1개로 받는다)
 // 주문번호는 OEM-YYMM-NNN (KST 기준 월별 일련번호), 상태는 'received'(주문 접수)로 시작.
@@ -34,9 +35,23 @@ async function nextOrderNo(prefix) {
 module.exports = async (req, res) => {
   if (!verifyRequest(req)) return res.status(401).json({ error: '인증 필요' });
   if (req.method === 'POST') return createOrder(req, res);
-  if (req.method === 'PATCH') return updateStage(req, res);
+  if (req.method === 'PATCH') return typeof (req.body || {}).invoice_issued === 'boolean' ? updateInvoice(req, res) : updateStage(req, res);
   return res.status(405).json({ error: 'Method Not Allowed' });
 };
+
+// ── PATCH: 세금계산서 발행 여부 { invoice_issued, date? } — 발행완료면 발행일(기본 오늘 KST), 발행전이면 발행일 지움 ──
+async function updateInvoice(req, res) {
+  const id = req.query.id;
+  const b = req.body || {};
+  const date = b.date ? String(b.date).slice(0, 10) : kstToday();
+  if (!id) return res.status(400).json({ error: 'id가 필요합니다.' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: '발행일이 올바르지 않습니다.' });
+  const upd = b.invoice_issued ? { invoice_issued: true, invoice_dt: date } : { invoice_issued: false, invoice_dt: null };
+  const { data, error } = await supabase.from('oem_orders').update(upd).eq('id', id).select('id, invoice_issued, invoice_dt').maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!data) return res.status(404).json({ error: '주문을 찾을 수 없습니다.' });
+  return res.status(200).json(data);
+}
 
 // ── PATCH /api/oem/orders?id=... — 진행 단계 업데이트 ──
 // body: { status, date, eta, memo }

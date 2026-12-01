@@ -233,6 +233,15 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .settle-btn.no  { background: #fff7ed; color: #b45309; border-color: #fdba74; }
 .settle-btn.yes { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
 .settle-btn:disabled { opacity: .5; cursor: wait; }
+.inv-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+.inv-seg button { padding: 3px 9px; font-size: 11px; font-weight: 600; font-family: inherit; border: none; background: var(--white); color: var(--text3); cursor: pointer; }
+.inv-seg button + button { border-left: 1px solid var(--border); }
+.inv-seg button.on.pre { background: #fff7ed; color: #b45309; }
+.inv-seg button.on.done { background: #d1fae5; color: #065f46; }
+.inv-seg button:disabled { opacity: .5; cursor: wait; }
+.inv-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--text3); }
+.oem-filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px 4px; }
+.oem-filters .fpill.warn:not(.on) { border-color: #fdba74; color: #b45309; }
 .qna-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; margin-left: 4px; }
 .qna-card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 14px; box-shadow: var(--shadow); }
 .qna-card.unanswered { border-left: 3px solid var(--amber); }
@@ -930,12 +939,13 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         </div>
         <div class="metrics" id="oem-metrics"></div>
         <div class="card">
+          <div class="oem-filters" id="oem-filters"></div>
           <!-- 모바일: 카드형 -->
           <div class="mob-only" id="oem-cards"></div>
           <!-- PC: 테이블형 -->
           <div class="pc-only">
             <table class="tbl">
-              <thead><tr><th style="width:120px">주문번호</th><th style="width:90px">거래처</th><th>내용</th><th style="width:90px">금액</th><th style="width:80px">납품예정</th><th style="width:120px">상태</th><th style="width:84px">정산</th></tr></thead>
+              <thead><tr><th style="width:120px">주문번호</th><th style="width:90px">거래처</th><th>내용</th><th style="width:90px">금액</th><th style="width:80px">납품예정</th><th style="width:120px">상태</th><th style="width:84px">정산</th><th style="width:132px">계산서</th></tr></thead>
               <tbody id="oem-tbody"></tbody>
             </table>
           </div>
@@ -1800,7 +1810,7 @@ async function loadData(type) {
 async function loadAll() {
   const loading = emptyMsg('불러오는 중…');
   ['ship-cards', 'stock-list', 'oem-cards', 'quote-list', 'client-list'].forEach(id => document.getElementById(id).innerHTML = loading);
-  ['sum-tbody', 'ship-tbody', 'oem-tbody'].forEach(id => document.getElementById(id).innerHTML = `<tr><td colspan="7">${loading}</td></tr>`);
+  ['sum-tbody', 'ship-tbody', 'oem-tbody'].forEach(id => document.getElementById(id).innerHTML = `<tr><td colspan="8">${loading}</td></tr>`);
   const [shop, stock, sales, oem] = await Promise.all(['shop', 'stock', 'sales', 'oem'].map(loadData));
   if (!curUser) return; // 로그아웃됨
   renderShop(shop); renderStock(stock); renderSales(sales); renderOem(oem);
@@ -1816,7 +1826,7 @@ async function loadAll() {
 
 function errorFill(ids, tbodies, msg) {
   ids.forEach(id => document.getElementById(id).innerHTML = emptyMsg('불러오기 실패: ' + msg));
-  tbodies.forEach(id => document.getElementById(id).innerHTML = `<tr><td colspan="7">${emptyMsg('불러오기 실패: ' + msg)}</td></tr>`);
+  tbodies.forEach(id => document.getElementById(id).innerHTML = `<tr><td colspan="8">${emptyMsg('불러오기 실패: ' + msg)}</td></tr>`);
 }
 
 // ══════════ 메인 대시보드 ══════════
@@ -2801,14 +2811,19 @@ function renderOem(d) {
   const desc = o => o.title || itemsText(o.oem_order_items);
   const due = o => ['delivered', 'settled'].includes(o.status) ? '완료' : (o.expected_dt ? fmtDate(o.expected_dt).slice(5).replace('-', '/') : '-');
   const sorted = d.orders.slice().sort(oemOrderSort);
-  const list = oemUnsettledOnly ? sorted.filter(o => o.status === 'delivered') : sorted;
+  const list = oemUnsettledOnly ? sorted.filter(o => o.status === 'delivered') : oemInvoiceOnly ? sorted.filter(invoicePending) : sorted;
+  const nAll = sorted.length, nUnsettled = sorted.filter(o => o.status === 'delivered').length, nInvoice = sorted.filter(invoicePending).length;
+  document.getElementById('oem-filters').innerHTML =
+    `<button class="fpill${!oemUnsettledOnly && !oemInvoiceOnly ? ' on' : ''}" onclick="setOemFilter('')">전체 ${nAll}</button>` +
+    `<button class="fpill${oemUnsettledOnly ? ' on' : ''}" onclick="setOemFilter('unsettled')">미정산 ${nUnsettled}</button>` +
+    `<button class="fpill${oemInvoiceOnly ? ' on' : ''}${nInvoice ? ' warn' : ''}" onclick="setOemFilter('invoice')">계산서 발행전 ${nInvoice}</button>`;
   if (!list.length) {
-    const msg = oemUnsettledOnly ? '미정산 주문이 없습니다' : '등록된 OEM 주문이 없습니다';
+    const msg = oemUnsettledOnly ? '미정산 주문이 없습니다' : oemInvoiceOnly ? '계산서 발행전 주문이 없습니다' : '등록된 OEM 주문이 없습니다';
     document.getElementById('oem-cards').innerHTML = emptyMsg(msg);
-    document.getElementById('oem-tbody').innerHTML = `<tr><td colspan="7">${emptyMsg(msg)}</td></tr>`;
+    document.getElementById('oem-tbody').innerHTML = `<tr><td colspan="8">${emptyMsg(msg)}</td></tr>`;
   } else {
-    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${won(o.total_amount)}원</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
-    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${won(o.total_amount)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td></tr>`;
+    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="inv-row"><span>계산서</span>${invoiceCell(o)}</div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${won(o.total_amount)}원</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
+    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${won(o.total_amount)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
 
     // 상태별로 묶어서 표시 (납품완료는 맨 아래, 그 안에서는 미정산 → 정산완료 순)
     const GROUP_ORDER = ['quoted', 'received', 'sample', 'production', 'shipping', 'cancelled', 'done'];
@@ -2828,7 +2843,7 @@ function renderOem(d) {
       `<div class="oem-group-head oem-st-${g.key}">${esc(headLabel(g))} <span>${g.items.length}건</span></div>` + g.items.map(cardHtml).join('')
     ).join('');
     document.getElementById('oem-tbody').innerHTML = groups.map(g =>
-      `<tr class="oem-group-row"><td colspan="7"><span class="oem-group-head oem-st-${g.key}">${esc(headLabel(g))} <span>${g.items.length}건</span></span></td></tr>` + g.items.map(rowHtml).join('')
+      `<tr class="oem-group-row"><td colspan="8"><span class="oem-group-head oem-st-${g.key}">${esc(headLabel(g))} <span>${g.items.length}건</span></span></td></tr>` + g.items.map(rowHtml).join('')
     ).join('');
   }
 
@@ -3442,10 +3457,42 @@ function settleCell(o) {
   return `<span style="color:var(--text3)" title="납품완료 후 정산할 수 있어요">-</span>`;
 }
 
-function toggleUnsettledFilter() {
-  oemUnsettledOnly = !oemUnsettledOnly;
-  if (oemUnsettledOnly) oemTab('order');
+function toggleUnsettledFilter() { setOemFilter(oemUnsettledOnly ? '' : 'unsettled'); }
+
+// ── 세금계산서 발행 여부: 모든 주문에 [발행전 | 발행완료] 버튼, '계산서 발행전' 필터 ──
+// 발행전 필터에서는 견적서발행(quoted)·취소 주문은 뺀다 (아직/더는 계산서 대상이 아님)
+let oemInvoiceOnly = false;
+const invoicePending = o => !o.invoice_issued && !['quoted', 'cancelled'].includes(o.status);
+function setOemFilter(f) {
+  oemUnsettledOnly = f === 'unsettled';
+  oemInvoiceOnly = f === 'invoice';
+  if (f) oemTab('order');
   renderOem(DATA.oem);
+}
+function invoiceCell(o) {
+  const on = !!o.invoice_issued, id = esc(o.id);
+  const dt = o.invoice_dt ? fmtDate(o.invoice_dt) : '';
+  return `<span class="inv-seg" title="${on ? '발행일 ' + esc(dt) : '세금계산서 발행 전'}">` +
+    `<button class="${on ? '' : 'on pre'}" onclick="event.stopPropagation();setInvoice('${id}', false, this)">발행전</button>` +
+    `<button class="${on ? 'on done' : ''}" onclick="event.stopPropagation();setInvoice('${id}', true, this)">발행완료</button></span>`;
+}
+async function setInvoice(id, issued, btn) {
+  const o = (DATA.oem?.orders || []).find(x => x.id === id);
+  if (!o || !!o.invoice_issued === issued) return;   // 이미 그 상태
+  const amt = won((o.total_amount || 0) + (o.vat_amount || 0) + (o.shipping_fee || 0));
+  if (!confirm(issued ? `${o.order_no} (${o.oem_clients?.name || ''}, ${amt}원)\n세금계산서 발행완료로 표시할까요? (발행일: 오늘)` : `${o.order_no}를 계산서 발행전으로 되돌릴까요?`)) return;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const res = await apiFetch('/oem/orders?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ invoice_issued: issued }) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) throw new Error(r.error || res.status);
+    o.invoice_issued = r.invoice_issued; o.invoice_dt = r.invoice_dt;   // 목록 전체를 다시 받지 않고 바로 반영
+    renderOem(DATA.oem);
+  } catch (e) {
+    alert('계산서 상태 변경 실패: ' + e.message);
+    btn.parentElement.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
 }
 
 async function toggleSettle(id, btn) {
@@ -3487,6 +3534,7 @@ function openOemDetail(id) {
     info('주문일', esc(fmtDate(o.order_dt) || '-')) +
     info('납품예정', esc(fmtDate(o.expected_dt) || '-')) +
     info('납품일', esc(fmtDate(o.delivered_dt) || '-')) +
+    info('계산서', o.invoice_issued ? `발행완료${o.invoice_dt ? ' (' + esc(fmtDate(o.invoice_dt)) + ')' : ''}` : '<span style="color:#b45309">발행전</span>') +
     info('정산', o.status === 'settled' ? `정산완료${o.settled_dt ? ' (' + esc(fmtDate(o.settled_dt)) + ')' : ''}` : o.status === 'delivered' ? '<span style="color:#b45309">미정산</span>' : '-');
   const items = o.oem_order_items || [];
   document.getElementById('od-items').innerHTML = items.length ? items.map((it, i) => `<tr>

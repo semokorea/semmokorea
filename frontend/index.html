@@ -1329,12 +1329,14 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <span id="qv-order" style="color:var(--text2)"></span>
       </div>
       <div id="qv-sync-msg" style="display:none;margin-top:10px;padding:10px 12px;background:#dbeafe;border-radius:8px;font-size:12px;color:#1d4ed8"></div>
+      <div id="qv-statement" style="display:none;margin-top:10px;padding:10px 12px;background:#fff7ed;border-radius:8px;font-size:12px;color:#9a3412;border:1px solid #fed7aa"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteQuote()">삭제</button>
       <button class="btn" onclick="closeModal('m-quote-view')">닫기</button>
       <button class="btn" onclick="closeModal('m-quote-view');openQuoteModal(currentQuoteId)">수정</button>
       <button class="btn btn-amber" id="qv-pdf-btn" onclick="printQuote(currentQuoteId)">PDF·이미지 보내기</button>
+      <button class="btn btn-green" id="qv-stmt-btn" onclick="onStatementClick()" style="display:none">거래명세서 발행</button>
     </div>
   </div>
 </div>
@@ -4378,6 +4380,9 @@ async function setQuoteStatus(status) {
     else if (r.orderAction === 'reverted')  { msg.style.display = 'block'; msg.innerHTML = `주문관리의 ${no} 주문을 <b>견적서발행</b>으로 되돌렸습니다.`; }
     else msg.style.display = 'none';
     showQuoteOrder();
+    // 상태 변경 후 거래명세서 발행 버튼 노출 상태도 갱신
+    const updated = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
+    refreshStatementUI(updated);
   } catch (e) {
     alert('상태 변경 실패: ' + e.message);
     const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
@@ -4584,7 +4589,116 @@ function openQuote(id) {
   currentQuoteId = q.id;
   document.getElementById('qv-sync-msg').style.display = 'none';
   showQuoteOrder();
+  refreshStatementUI(q);
   openModal('m-quote-view');
+}
+
+// 견적서 보기 모달의 거래명세서 영역을 상태에 맞춰 갱신
+function refreshStatementUI(q) {
+  const box = document.getElementById('qv-statement');
+  const btn = document.getElementById('qv-stmt-btn');
+  if (!q) { box.style.display = 'none'; btn.style.display = 'none'; return; }
+  if (q.statement_no) {
+    const dt = q.statement_issued_at ? fmtDate(q.statement_issued_at).replace(/-/g, '.') : '-';
+    box.innerHTML = `<b>거래명세서 발행됨</b> · ${esc(q.statement_no)} · ${esc(dt)}`;
+    box.style.display = 'block';
+    btn.textContent = '거래명세서 PDF';
+    btn.style.display = '';
+  } else if (q.status === 'sent' || q.status === 'confirmed') {
+    box.style.display = 'none';
+    btn.textContent = '거래명세서 발행';
+    btn.style.display = '';
+  } else {
+    box.innerHTML = '거래명세서는 <b>발송완료</b> 또는 <b>확정</b> 상태의 견적서에서 발행됩니다.';
+    box.style.display = 'block';
+    btn.style.display = 'none';
+  }
+}
+
+async function onStatementClick() {
+  const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
+  if (!q) return;
+  if (q.statement_no) { printStatement(q.id); return; }
+  if (!confirm(`거래명세서를 발행하시겠습니까?\n\n발행 후 번호는 변경되지 않으며, 바로 PDF 다운로드가 열립니다.`)) return;
+  const btn = document.getElementById('qv-stmt-btn');
+  btn.disabled = true;
+  btn.textContent = '발행 중…';
+  try {
+    const res = await apiFetch('/oem/quotes?id=' + encodeURIComponent(q.id), { method: 'PATCH', body: JSON.stringify({ issue_statement: true }) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { closeModal('m-quote-view'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) throw new Error(r.error || res.status);
+    // DATA 캐시 갱신 + UI 반영
+    Object.assign(q, { statement_no: r.statement_no, statement_issued_at: r.statement_issued_at });
+    refreshStatementUI(q);
+    // 바로 PDF 열기
+    printStatement(q.id);
+    // 백그라운드로 최신 OEM 데이터 다시 로드
+    loadData('oem').catch(() => {});
+  } catch (e) {
+    alert('거래명세서 발행 실패: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    refreshStatementUI(q);
+  }
+}
+
+// 거래명세서 PDF: statement_template.html을 채워 인쇄
+let statementTplCache = null;
+async function printStatement(id) {
+  const q = (DATA.oem?.quotes || []).find(x => x.id === id);
+  if (!q || !q.statement_no) return;
+  try {
+    if (!statementTplCache) {
+      const res = await fetch('statement_template.html', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('템플릿을 불러오지 못했습니다 (' + res.status + ')');
+      statementTplCache = await res.text();
+    }
+    const client = (DATA.oem?.clients || []).find(c => c.id === q.client_id) || q.oem_clients || {};
+    const items = (q.oem_quotation_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+    const grand = (q.total_amount || 0) + (q.vat_amount || 0) + (q.shipping_fee || 0);
+    const rows = items.map((it, i) => `<tr><td class="td-no">${i + 1}</td><td class="td-name">${esc(it.product_name)}${it.spec ? ' / ' + esc(it.spec) : ''}</td><td class="td-qty">${won(it.quantity)}</td><td class="td-price">${won(it.unit_price)}</td><td class="td-total">${won(it.total_price)}</td><td class="td-note"></td></tr>`).join('');
+    const empty = Array.from({ length: Math.max(0, 10 - items.length) }, () => '<tr class="td-empty"><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>').join('');
+    const vals = {
+      ...Object.fromEntries(Object.entries(COMPANY).map(([k, v]) => [k, esc(v)])),
+      statement_no: esc(q.statement_no),
+      quote_no: esc(q.quote_no),
+      issue_date: esc(fmtDate(q.statement_issued_at || new Date().toISOString()).replace(/-/g, '.')),
+      client_name: esc(client.name || ''),
+      client_addr: esc(client.address || '-'),
+      client_contact: esc(client.rep_name || ''),
+      client_phone: esc(client.phone || ''),
+      grand_total: won(grand),
+      supply_total: won(q.total_amount),
+      vat: won(q.vat_amount),
+      shipping_row: q.shipping_fee ? `<div class="sum-row"><span>배송비</span><span class="sum-val">${won(q.shipping_fee)} 원</span></div>` : '',
+      notes: q.notes ? esc(q.notes).replace(/\n/g, '<br>') : '-',
+      item_rows: rows,
+      empty_rows: empty
+    };
+    let tpl = statementTplCache;
+    if (!COMPANY.company_email) tpl = tpl.replace(/\s*&nbsp;\|&nbsp;\s*\{\{company_email\}\}/g, '').replace(/&nbsp;&nbsp;&nbsp;\{\{company_email\}\}/g, '');
+    let html = tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : ''));
+    html = html.replace(/<div class="stamp">[\s\S]*?<div class="stamp-in">직인<\/div>\s*<\/div>\s*<\/div>/,
+      `<img src="${new URL('stamp_semockorea.png', location.href)}" alt="직인" style="width:28mm;height:28mm;opacity:.9">`);
+    html = html.replace('<head>',`<head><title>${esc(q.statement_no)}_${esc(client.name || '')}</title><style>@page{size:A4;margin:0}</style>`);
+
+    let frame = document.getElementById('quote-print-frame');
+    if (frame) frame.remove();
+    frame = document.createElement('iframe');
+    frame.id = 'quote-print-frame';
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(frame);
+    frame.srcdoc = html;
+    frame.onload = () => {
+      const img = frame.contentDocument.querySelector('img');
+      const go = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+      if (img && !img.complete) { img.onload = go; img.onerror = go; } else go();
+    };
+    document.getElementById('m-pdf-msg').style.display = 'block';
+  } catch (e) {
+    alert('거래명세서 PDF 생성 실패: ' + e.message);
+  }
 }
 </script>
 </body>

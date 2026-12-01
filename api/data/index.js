@@ -216,6 +216,7 @@ async function getOem() {
       .select(`
         id, quote_no, status, currency, valid_until, total_amount, vat_amount, shipping_fee,
         notes, created_at, client_id, oem_order_id,
+        statement_no, statement_issued_at,
         oem_clients ( name, address ),
         oem_quotation_items ( product_name, spec, quantity, unit_price, total_price, sort_order )
       `)

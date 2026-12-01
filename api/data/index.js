@@ -583,6 +583,21 @@ async function getAds({ days } = {}) {
   };
 }
 
+// 네이버 주문의 유입경로(productOrder.inflowPath, 네이버가 주문마다 기록) → 5개 그룹
+//   ad: 광고(쇼핑검색광고·파워링크·DA, 플러스스토어 검색 광고) / search: 네이버 검색(광고 아님) /
+//   revisit: 찜·장바구니·최근 본 상품·톡톡·알림·구매내역 등 다시 찾아온 손님 / pay: 네이버페이·네이버MY /
+//   external: '네이버쇼핑 외'(블로그·SNS·직접 링크 등) + 모르는 문구
+const INFLOW_GROUPS = ['ad', 'search', 'revisit', 'pay', 'external'];
+function inflowGroup(path) {
+  const p = String(path || '').trim();
+  if (!p) return 'external';
+  if (/^광고>|^네이버광고|>광고(>|$)/.test(p)) return 'ad';
+  if (/^검색>|^네이버플러스스토어/.test(p)) return 'search';
+  if (/^마이쇼핑|^톡톡|^알림|^쇼핑웹|^스마트스토어/.test(p)) return 'revisit';
+  if (/^네이버페이|^네이버MY/.test(p)) return 'pay';
+  return 'external';
+}
+
 // ── 월별 추이 (성수기 파악용): 한 해의 네이버 광고(캠페인 합계) + 실제 네이버 스토어 매출을 월별로 ──
 // GET /api/data?type=ads_monthly&year=2026 — 매출은 결제금액(취소·반품 제외, VAT 포함), 월은 KST 주문일 기준
 async function getAdsMonthly({ year } = {}) {
@@ -592,13 +607,15 @@ async function getAdsMonthly({ year } = {}) {
   const [stats, orders, first] = await Promise.all([
     fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, imp_cnt, clk_cnt, cost, conv_cnt')
       .eq('entity_type', 'campaign').gte('stat_date', from).lt('stat_date', to).order('stat_date').order('entity_id')),
-    fetchAll(() => supabase.from('orders').select('id, total_amount, status, order_dt, channels!inner ( code )')
+    fetchAll(() => supabase.from('orders').select('id, total_amount, status, order_dt, inflow:raw_data->productOrder->>inflowPath, channels!inner ( code )')
       .eq('channels.code', 'naver').gte('order_dt', from).lt('order_dt', to).order('id')),
     supabase.from('ad_stats_daily').select('stat_date').eq('entity_type', 'campaign').order('stat_date').limit(1)
   ]);
   [stats, orders, first].forEach(r => check(r.error));
   const months = Array.from({ length: 12 }, (_, i) => ({ month: `${y}-${String(i + 1).padStart(2, '0')}`,
-    imp: 0, clk: 0, cost: 0, conv: 0, orders: 0, sales: 0, ad_days: new Set() }));
+    imp: 0, clk: 0, cost: 0, conv: 0, orders: 0, sales: 0, ad_days: new Set(),
+    by_src: Object.fromEntries(INFLOW_GROUPS.map(g => [g, { orders: 0, sales: 0 }])) }));
+  const paths = {};   // 실제 유입경로 문구별 합계 (어떤 문구가 어느 그룹인지 화면에서 확인용)
   for (const s of stats.data || []) {
     const m = months[Number(String(s.stat_date).slice(5, 7)) - 1];
     m.imp += +s.imp_cnt; m.clk += +s.clk_cnt; m.cost += +s.cost; m.conv += +s.conv_cnt; m.ad_days.add(String(s.stat_date).slice(0, 10));
@@ -606,7 +623,11 @@ async function getAdsMonthly({ year } = {}) {
   for (const o of orders.data || []) {
     if (['cancelled', 'returned'].includes(o.status)) continue;
     const m = months[Number(String(o.order_dt).slice(5, 7)) - 1];
-    m.orders++; m.sales += Number(o.total_amount || 0);
+    const amt = Number(o.total_amount || 0), g = inflowGroup(o.inflow);
+    m.orders++; m.sales += amt;
+    m.by_src[g].orders++; m.by_src[g].sales += amt;
+    const k = String(o.inflow || '(없음)').trim();
+    (paths[k] ||= { path: k, group: g, orders: 0, sales: 0 }); paths[k].orders++; paths[k].sales += amt;
   }
   const today = kstDate();
   return {
@@ -615,7 +636,8 @@ async function getAdsMonthly({ year } = {}) {
     today,
     months: months.map(m => ({ month: m.month, imp: m.imp, clk: m.clk, cost: m.cost, conv: m.conv,
       cvr: m.clk ? m.conv / m.clk : null, ctr: m.imp ? m.clk / m.imp : null, orders: m.orders, sales: m.sales,
-      ad_days: m.ad_days.size, partial: m.month === today.slice(0, 7), future: m.month > today.slice(0, 7) }))
+      ad_days: m.ad_days.size, partial: m.month === today.slice(0, 7), future: m.month > today.slice(0, 7), by_src: m.by_src })),
+    inflow_paths: Object.values(paths).sort((a, b) => b.sales - a.sales)
   };
 }
 

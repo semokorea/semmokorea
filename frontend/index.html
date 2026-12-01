@@ -292,6 +292,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .st-amt { font-size: 10px; color: var(--text2); }
 /* 메인 대시보드 — 매출원 색(고정 순서): 네이버·쿠팡·쿠팡 로켓·OEM */
 :root { --s-naver: #2a78d6; --s-coupang: #eb6834; --s-rocket: #1baf7a; --s-oem: #eda100; }
+/* 네이버 유입경로 5색 (검증된 범주형 팔레트, 순서 고정) */
+:root { --in-ad: #257de0; --in-search: #f47230; --in-revisit: #00b894; --in-pay: #f2a600; --in-external: #ee7fac; }
 .dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .dash-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
 .dk { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; box-shadow: var(--shadow); }
@@ -368,13 +370,16 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .ad-diag-d { font-size: 11px; color: var(--text2); margin: 2px 0 6px; } .ad-none { font-size: 11px; color: var(--text3); padding: 4px 0; }
 @media (max-width: 640px) { .ad-kpis { grid-template-columns: repeat(2, 1fr); } }
 .ss-h { font-size: 12px; font-weight: 700; margin: 10px 0 2px; } .ss-h span { font-weight: 400; color: var(--text3); font-size: 11px; }
-.ss-chart { position: relative; }
+.ss-chart { position: relative; } .ss-chart .dc-tip { min-width: 220px; }
 .ss-lbl { font-size: 10px; fill: var(--text2); text-anchor: middle; } .ss-lbl.peak { font-weight: 700; fill: var(--text); }
 .ss-note { font-size: 11px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
 .ss-sum { font-size: 12px; margin: 2px 0 4px; line-height: 1.6; } .ss-sum b { color: var(--text); }
 .ss-tbl { min-width: 620px; font-size: 12px; } .ss-tbl tr.peak td:first-child { font-weight: 700; } .ss-tbl tr.dim td { color: var(--text3); }
 .ss-tag { font-size: 10px; padding: 0 5px; border-radius: 8px; margin-left: 4px; background: #eef1f5; color: var(--text2); font-weight: 600; }
 .ss-tag.peak { background: var(--green-l); color: #137a4b; }
+.ss-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text2); margin: 4px 0 2px; } .ss-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.tbl.ss-src { min-width: 0; font-size: 12px; max-width: 520px; } .ss-src i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ss-paths { font-size: 11px; color: var(--text2); margin-top: 6px; } .ss-paths summary { cursor: pointer; } .ss-paths table { font-size: 11px; min-width: 0; }
 .dash-ywrap { overflow-x: auto; }
 
 /* 쿠팡 로켓 발주 카드 */
@@ -1981,6 +1986,14 @@ function setSeasonYear(y) {
   document.getElementById('season-body').innerHTML = emptyMsg('불러오는 중…');
   loadSeason();
 }
+// 유입경로 그룹 (서버 INFLOW_GROUPS와 같은 순서 — 막대 아래부터 쌓임, 색은 그룹마다 고정)
+const INFLOW_SRC = [
+  { key: 'ad', label: '광고' },
+  { key: 'search', label: '네이버 검색' },
+  { key: 'revisit', label: '찜·장바구니·재방문' },
+  { key: 'pay', label: '네이버페이·MY' },
+  { key: 'external', label: '외부 유입·기타' }
+];
 function renderSeason(d) {
   const body = document.getElementById('season-body');
   if (!body) return;
@@ -1997,7 +2010,9 @@ function renderSeason(d) {
   const avg = done.length ? done.reduce((s, m) => s + m.sales, 0) / done.length : 0;
   body.innerHTML =
     (peak.size ? `<div class="ss-sum">성수기 <b>${names(peak)}</b> · 비수기 <b>${names(low)}</b> · 월평균 매출 <b>${dashMoney(avg)}</b> <span style="color:var(--text3);font-size:11px">(다 끝난 달 ${done.length}개월 기준)</span></div>` : '') +
-    `<div class="ss-h">네이버 스토어 매출 <span>· 결제금액, 취소·반품 제외 (성수기 판단 기준)</span></div><div class="ss-chart" id="ss-sales"></div>` +
+    `<div class="ss-h">네이버 스토어 매출 · 유입 경로별 <span>· 결제금액, 취소·반품 제외 (성수기 판단 기준)</span></div>` +
+    `<div class="ss-legend">${INFLOW_SRC.map(x => `<span><i style="background:var(--in-${x.key})"></i>${x.label}</span>`).join('')}</div>` +
+    `<div class="ss-chart" id="ss-sales"></div>` + srcTable(ms, d.inflow_paths || []) +
     `<div class="ss-h">광고 전환율 <span>· 전환 ÷ 클릭 (네이버 집계)</span></div><div class="ss-chart" id="ss-cvr"></div>` +
     `<div class="ss-h">광고 클릭 <span>· 찾는 사람 수의 참고값 (입찰가·예산 영향도 있음)</span></div><div class="ss-chart" id="ss-clk"></div>` +
     `<div class="dash-ywrap" style="margin-top:10px"><table class="tbl sum-tbl ss-tbl"><thead><tr><th>월</th><th class="num">주문</th><th class="num">매출</th><th class="num">노출</th><th class="num">클릭</th><th class="num">광고비</th><th class="num">전환</th><th class="num">전환율</th></tr></thead><tbody>` +
@@ -2009,15 +2024,29 @@ function renderSeason(d) {
     `· 광고 전환율은 네이버 광고가 센 값이라 장바구니 담기 등이 섞이고, 전환 추적 설정이 바뀐 달은 크게 달라질 수 있어요 — 성수기 판단은 매출로 하세요.` +
     (d.first_ad_date && d.first_ad_date > `${d.year}-01-01` ? `<br>· 광고 데이터는 ${d.first_ad_date}부터 있어요.` : '') + `</div>`;
   const show = ms.filter(m => !m.future);
-  seasonChart('ss-sales', show, m => m.sales, 'bar', m => `<div>매출<span>${won(m.sales)}원</span></div><div>주문<span>${won(m.orders)}건</span></div>`, dashMoney);
+  seasonChart('ss-sales', show, m => m.sales, 'stack', m => `<div>매출<span>${won(m.sales)}원 · ${won(m.orders)}건</span></div>` +
+    INFLOW_SRC.slice().reverse().map(x => { const v = m.by_src?.[x.key]?.sales || 0; return `<div><i style="background:var(--in-${x.key})"></i>${x.label}<span>${won(v)}원 (${m.sales ? Math.round(v / m.sales * 100) : 0}%)</span></div>`; }).join(''), dashMoney);
   seasonChart('ss-cvr', show, m => m.partial ? null : m.cvr, 'line', m => `<div>전환율<span>${m.cvr != null ? pct(m.cvr) : '-'}</span></div><div>전환<span>${(+m.conv).toFixed(0)}</span></div><div>클릭<span>${won(m.clk)}</span></div>`, v => (v * 100).toFixed(v && v < 0.01 ? 1 : 0) + '%');
   seasonChart('ss-clk', show, m => m.ad_days ? m.clk : null, 'bar', m => `<div>클릭<span>${won(m.clk)}</span></div><div>노출<span>${won(m.imp)}</span></div><div>광고비<span>${won(m.cost)}원</span></div>`, v => won(v), true);
+}
+// 올해 유입경로별 합계 표 + (펼치면) 네이버 원래 문구별 내역
+function srcTable(ms, paths) {
+  const tot = { orders: 0, sales: 0 };
+  const by = Object.fromEntries(INFLOW_SRC.map(x => [x.key, { orders: 0, sales: 0 }]));
+  ms.forEach(m => INFLOW_SRC.forEach(x => { const v = m.by_src?.[x.key]; if (v) { by[x.key].orders += v.orders; by[x.key].sales += v.sales; tot.orders += v.orders; tot.sales += v.sales; } }));
+  if (!tot.sales) return '';
+  const lbl = Object.fromEntries(INFLOW_SRC.map(x => [x.key, x.label]));
+  return `<div class="dash-ywrap" style="margin-top:8px"><table class="tbl sum-tbl ss-src"><thead><tr><th>유입 경로 (올해 합계)</th><th class="num">주문</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>` +
+    INFLOW_SRC.map(x => `<tr><td><i style="background:var(--in-${x.key})"></i>${x.label}</td><td class="num">${won(by[x.key].orders)}</td><td class="num">${won(by[x.key].sales)}</td><td class="num">${Math.round(by[x.key].sales / tot.sales * 100)}%</td></tr>`).join('') +
+    `</tbody></table></div>` +
+    (paths.length ? `<details class="ss-paths"><summary>네이버가 기록한 원래 유입 경로 ${paths.length}가지 보기</summary><div class="dash-ywrap"><table class="tbl sum-tbl"><thead><tr><th>네이버 유입경로</th><th>그룹</th><th class="num">주문</th><th class="num">매출</th></tr></thead><tbody>` +
+      paths.map(p => `<tr><td>${esc(p.path)}</td><td>${lbl[p.group] || p.group}</td><td class="num">${won(p.orders)}</td><td class="num">${won(p.sales)}</td></tr>`).join('') + `</tbody></table></div></details>` : '');
 }
 // 월별 그래프 한 개: bar(막대, 성수기 강조) 또는 line(꺾은선). 축 하나, 마우스/터치 → 그 달 숫자
 function seasonChart(id, ms, val, kind, tipHtml, fmt, plain = false) {
   const box = document.getElementById(id);
   if (!box) return;
-  const W = Math.max(300, box.clientWidth || 700), H = kind === 'bar' && !plain ? 150 : 120, L = 46, R = 6, T = 16, B = 20;
+  const W = Math.max(300, box.clientWidth || 700), H = kind === 'stack' ? 170 : kind === 'bar' && !plain ? 150 : 120, L = 46, R = 6, T = 16, B = 20;
   const vals = ms.map(val), max = Math.max(1e-9, ...vals.filter(v => v != null));
   const raw = max / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw), top = Math.ceil(max / step) * step;
@@ -2026,7 +2055,23 @@ function seasonChart(id, ms, val, kind, tipHtml, fmt, plain = false) {
   let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 그래프">`;
   for (let g = 0; g <= top + 1e-9; g += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" class="dc-grid${g === 0 ? ' base' : ''}"/><text x="${L - 6}" y="${y(g) + 3.5}" class="dc-ytick">${g ? fmt(g) : '0'}</text>`;
   const cx = i => L + cw * i + cw / 2;
-  if (kind === 'bar') {
+  if (kind === 'stack') {
+    // 유입경로별로 쌓은 막대: 아래부터 INFLOW_SRC 순서, 조각 사이 2px 흰 틈, 맨 위 조각만 둥근 모서리
+    ms.forEach((m, i) => {
+      const bx = cx(i) - bw / 2;
+      const segs = INFLOW_SRC.map(x => ({ key: x.key, v: m.by_src?.[x.key]?.sales || 0 })).filter(g => g.v > 0);
+      let acc = 0;
+      segs.forEach((g, j) => {
+        const y0 = y(acc), y1 = y(acc + g.v); acc += g.v;
+        const isTop = j === segs.length - 1, gap = j > 0 ? 1 : 0;
+        const bottom = y0 - gap, top = Math.min(bottom, y1 + (isTop ? 0 : 1));
+        if (bottom - top <= 0) return;
+        const r = isTop ? Math.min(4, bottom - top, bw / 2) : 0;
+        svg += `<path fill="var(--in-${g.key})"${m.partial ? ' fill-opacity="0.4"' : ''} d="M${bx},${bottom} V${top + r} Q${bx},${top} ${bx + r},${top} H${bx + bw - r} Q${bx + bw},${top} ${bx + bw},${top + r} V${bottom} Z"/>`;
+      });
+      if (m.tag && acc > 0) svg += `<text x="${cx(i)}" y="${y(acc) - 4}" class="ss-lbl${m.tag === '성수기' ? ' peak' : ''}">${m.tag}</text>`;
+    });
+  } else if (kind === 'bar') {
     ms.forEach((m, i) => {
       const v = vals[i]; if (v == null) return;
       const bx = cx(i) - bw / 2, h = Math.max(0, y(0) - y(v)), r = Math.min(4, h, bw / 2), yt = y(0) - h;

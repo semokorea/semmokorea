@@ -366,6 +366,23 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .adc-g div { display: flex; flex-direction: column; } .adc-g span { font-size: 10px; color: var(--text3); } .adc-g b { font-size: 13px; }
 .ad-diag .mob-only .adc { margin-top: 6px; }
 .ad-diag { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.ad-diag > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ad-diag > summary::-webkit-details-marker { display: none; }
+.ad-diag > summary::before { content: '▸'; color: var(--text3); font-size: 12px; transition: transform .15s; }
+.ad-diag[open] > summary::before { transform: rotate(90deg); }
+.ad-diag[open] > summary { margin-bottom: 2px; }
+.ad-badge { margin-left: auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #eef1f5; color: var(--text2); white-space: nowrap; }
+.ad-badge.new { background: #fdecea; color: #c62828; }
+.ad-badge.new::before { content: '● '; }
+.ad-alb { border-radius: 8px; padding: 8px 10px; margin: 4px 0 8px; } .ad-alb.worse { background: #fff7e6; } .ad-alb.still { background: #fdecea; }
+.ad-alb-h { font-size: 12px; font-weight: 700; } .ad-alb-h span { font-size: 11px; color: var(--text3); font-weight: 500; }
+.ad-al { background: var(--white); border-radius: 6px; padding: 6px 8px; margin-top: 6px; }
+.ad-al-h { display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; }
+.ad-al-t { font-size: 12px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ad-al-k { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; flex: none; }
+.ad-al-k.warn { background: #fff0cc; color: #8a5a00; } .ad-al-k.bad { background: #fdecea; color: #c62828; }
+.ad-al-w { font-size: 11px; margin-top: 3px; } .ad-al-n { font-size: 10.5px; color: var(--text3); margin-top: 2px; }
+.ad-untr { font-size: 11px; color: var(--text2); background: #f3f6fb; border-radius: 6px; padding: 6px 8px; margin: 4px 0 8px; line-height: 1.5; }
 .ad-diag-h { font-size: 13px; font-weight: 700; } .ad-diag-h span { font-size: 11px; color: var(--text3); font-weight: 500; }
 .ad-diag-d { font-size: 11px; color: var(--text2); margin: 2px 0 6px; } .ad-none { font-size: 11px; color: var(--text3); padding: 4px 0; }
 @media (max-width: 640px) { .ad-kpis { grid-template-columns: repeat(2, 1fr); } }
@@ -2151,11 +2168,32 @@ function renderAds(d) {
     `<div class="adc-g"><div><span>광고비</span><b>${won(Math.round(r.cost))}</b></div><div><span>클릭</span><b>${won(r.clk)}</b></div><div><span>클릭률</span><b>${pct(r.ctr)}</b></div>` +
     `<div><span>클릭당</span><b>${won(Math.round(r.cpc))}</b></div><div><span>전환</span><b>${(+r.conv).toFixed(0)}</b></div><div><span>ROAS</span><b>${roasTxt(r.roas)}</b></div></div></div>`;
   const unitCard = u => card(u, u.name, `${esc(u.group || u.campaign)}${u.bid_amt ? ` · 입찰 ${won(u.bid_amt)}원` : ''}`);
-  const diag = (title, desc, list) => `<div class="ad-diag"><div class="ad-diag-h">${title} <span>${list.length}개</span></div><div class="ad-diag-d">${desc}</div>` +
-    (list.length
-      ? `<div class="dash-ywrap pc-only"><table class="tbl sum-tbl ad-tbl">${head('종류')}<tbody>${list.map(unitRow).join('')}</tbody></table></div>` +
-        `<div class="mob-only">${list.map(unitCard).join('')}</div>`
-      : `<div class="ad-none">해당 없음</div>`) + '</div>';
+  // 진단 목록: 기본은 접힘. 확인할 게 있으면 접힌 머리에 빨간 '확인 필요' 표시 (펼쳐 보면 회색 '확인함'으로, 새 항목이 생기면 다시 빨강)
+  const al = dg.alerts || { worse: [], still_bad: [] };
+  const alertRow = (a, kind) => `<div class="ad-al"><div class="ad-al-h"><span class="ad-al-t">${esc(a.name)}</span>` +
+    `<span class="ad-al-k ${kind === 'worse' ? 'warn' : 'bad'}">${kind === 'worse' ? '진단 필요' : a.getting_worse ? '조치 필요 · 더 나빠짐' : '조치 필요'}</span></div>` +
+    `<div class="ad-sub">${esc(a.group || a.campaign)} · ${esc(a.type)}${a.bid_amt ? ` · 입찰 ${won(a.bid_amt)}원` : ''}</div>` +
+    `<div class="ad-al-w">${esc(a.why)}</div>` +
+    `<div class="ad-al-n">전 4주: 광고비 ${won(a.before.cost)}원 · 전환 ${(+a.before.conv).toFixed(0)}${a.before.cpa ? ` · 전환당 ${won(a.before.cpa)}원` : ''}  →  최근 2주: 광고비 ${won(a.after.cost)}원 · 전환 ${(+a.after.conv).toFixed(0)}${a.after.cpa ? ` · 전환당 ${won(a.after.cpa)}원` : ''}</div></div>`;
+  const alertBlock = (list, kind, title, hint) => list.length
+    ? `<div class="ad-alb ${kind}"><div class="ad-alb-h">${title} <span>${list.length}개</span></div><div class="ad-diag-d">${hint}</div>${list.map(a => alertRow(a, kind)).join('')}</div>` : '';
+  const untrackedNote = (dg.untracked || []).length
+    ? `<div class="ad-untr">ℹ️ ${dg.untracked.map(c => `<b>${esc(c.type)}</b>(${esc(c.name)})`).join(', ')}는 네이버 광고에 <b>전환 추적이 연결돼 있지 않아</b> 전환이 늘 0으로 잡혀요. 그래서 전환 기준 진단에서 뺐어요.` +
+      dg.untracked.filter(c => c.store_orders != null).map(c => ` 스토어 주문 기록으로는 이 기간 ${esc(c.type)} 유입 주문 <b>${won(c.store_orders)}건 · ${dashMoney(c.store_sales)}</b> (광고비 ${dashMoney(c.cost)})예요.`).join('') + `</div>` : '';
+  const diag = (key, title, desc, list, extra = '', flagged = []) => {
+    const ids = flagged.map(a => a.id).sort().join(',');
+    let seen = '';
+    try { seen = localStorage.getItem('semo_adseen_' + key) || ''; } catch (e) {}
+    const seenSet = new Set(seen.split(','));
+    const fresh = flagged.filter(a => !seenSet.has(a.id)).length;
+    const badge = flagged.length ? (fresh ? `<span class="ad-badge new">확인 필요 ${flagged.length}</span>` : `<span class="ad-badge">확인함 · ${flagged.length}개 지켜보는 중</span>`) : '';
+    return `<details class="ad-diag" data-key="${key}" data-ids="${ids}" ontoggle="adDiagSeen(this)"><summary class="ad-diag-h">${title} <span>${list.length}개</span>${badge}</summary>` +
+      `<div class="ad-diag-d">${desc}</div>` + extra +
+      (list.length
+        ? `<div class="dash-ywrap pc-only"><table class="tbl sum-tbl ad-tbl">${head('종류')}<tbody>${list.map(unitRow).join('')}</tbody></table></div>` +
+          `<div class="mob-only">${list.map(unitCard).join('')}</div>`
+        : `<div class="ad-none">해당 없음</div>`) + '</details>';
+  };
 
   body.innerHTML =
     (bm ? `<div class="ad-bm${bmWarn ? ' warn' : ''}">비즈머니 잔액 <b>${won(Math.round(bm.balance || 0))}원</b>` +
@@ -2171,11 +2209,21 @@ function renderAds(d) {
     `<div class="dash-ywrap pc-only"><table class="tbl sum-tbl ad-tbl">${head('유형')}<tbody>${(d.campaigns || []).map(row).join('') || `<tr><td colspan="9">${emptyMsg('기간 내 성과 없음')}</td></tr>`}</tbody></table></div>` +
     `<div class="mob-only">${(d.campaigns || []).map(c => card(c, c.name, c.daily_budget ? `하루 예산 ${won(c.daily_budget)}원` : '')).join('') || emptyMsg('기간 내 성과 없음')}</div>` +
     `<div class="ad-diag-wrap">` +
-      diag('👍 효율 좋음', `전환이 있고 ROAS가 높은 순 — 예산·입찰을 늘려볼 후보예요`, dg.best || []) +
-      diag('👀 클릭률 낮음', `노출 1,000회 이상인데 클릭률 0.3% 미만 — 키워드가 상품과 안 맞거나 소재(제목·이미지)를 바꿔볼 만해요`, dg.low_ctr || []) +
-      diag('⚠️ 돈만 쓰고 전환 없음', `광고비 5,000원 이상 썼는데 구매가 0건인 키워드·상품 — 입찰가를 낮추거나 끄는 걸 검토하세요`, dg.waste || []) +
+      diag('best', '👍 효율 좋음', `전환이 있고 ROAS가 높은 순 — 예산·입찰을 늘려볼 후보예요`, dg.best || [],
+        alertBlock(al.worse, 'worse', '⚠️ 효율이 떨어진 것 — 진단 필요', '전 4주엔 전환이 잘 나오던 것이 최근 2주에 나빠졌어요. 순위·입찰가·재고·상품페이지가 바뀌었는지 확인해 보세요.'), al.worse) +
+      diag('lowctr', '👀 클릭률 낮음', `노출 1,000회 이상인데 클릭률 0.3% 미만 — 키워드가 상품과 안 맞거나 소재(제목·이미지)를 바꿔볼 만해요`, dg.low_ctr || []) +
+      diag('waste', '⚠️ 돈만 쓰고 전환 없음', `광고비 5,000원 이상 썼는데 구매가 0건인 키워드·상품 — 입찰가를 낮추거나 끄는 걸 검토하세요`, dg.waste || [],
+        alertBlock(al.still_bad, 'still', '🚨 계속 전환 없음 — 조치 필요', '전 4주와 최근 2주 모두 광고비를 쓰는데 전환이 한 번도 없어요. 입찰가를 낮추거나 끄는 걸 결정해 주세요.') + untrackedNote, al.still_bad) +
     `</div>`;
   renderAdsChart(d);
+}
+
+// 진단 목록을 펼치면 지금 표시된 '확인 필요' 항목을 본 것으로 기록 → 머리 표시가 회색 '확인함'으로 (새 항목이 생기면 다시 빨강)
+function adDiagSeen(el) {
+  if (!el.open || !el.dataset.ids) return;
+  try { localStorage.setItem('semo_adseen_' + el.dataset.key, el.dataset.ids); } catch (e) {}
+  const b = el.querySelector('.ad-badge.new');
+  if (b) { b.classList.remove('new'); b.textContent = `확인함 · ${el.dataset.ids.split(',').length}개 지켜보는 중`; }
 }
 
 // 입찰가 변경 제안: 적용하기를 누르면 서버가 네이버 광고에 반영하고 다시 읽어서 확인한다. 적용된 건 되돌리기 가능

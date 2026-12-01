@@ -13,6 +13,8 @@ function kstDate(offsetDays = 0) {
   return d.toISOString().slice(0, 10);
 }
 
+const won = n => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+
 function check(error) {
   if (error) throw new Error(error.message);
 }
@@ -524,10 +526,18 @@ async function getAds({ days } = {}) {
     fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, entity_type, entity_id, campaign_id, imp_cnt, clk_cnt, cost, conv_cnt, conv_amt, avg_rnk')
       .gte('stat_date', since).lte('stat_date', today).order('stat_date').order('entity_type').order('entity_id')),
     supabase.from('ad_meta').select('key, value, updated_at'),
-    fetchAll(() => supabase.from('orders').select('total_amount, status, order_dt, channels!inner ( code )').eq('channels.code', 'naver').gte('order_dt', since).order('id')),
+    fetchAll(() => supabase.from('orders').select('total_amount, status, order_dt, inflow:raw_data->productOrder->>inflowPath, channels!inner ( code )').eq('channels.code', 'naver').gte('order_dt', since).order('id')),
     supabase.from('ad_bid_changes').select('id, ad_id, group_name, ad_name, old_bid, new_bid, reason, status, error, applied_bid_before, proposed_at, applied_at, reverted_at').order('id', { ascending: false }).limit(40)
   ]);
   [camps, units, stats, meta, orders].forEach(r => check(r.error));
+  // 진단 경고용: 기간 선택과 상관없이 최근 6주 광고단위 성과 + 전환이 한 번이라도 잡힌 캠페인(= 전환 추적이 연결된 캠페인)
+  const [recentUnits, convCamps] = await Promise.all([
+    fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, entity_id, campaign_id, imp_cnt, clk_cnt, cost, conv_cnt')
+      .neq('entity_type', 'campaign').gte('stat_date', kstDate(-42)).lt('stat_date', today).order('stat_date').order('entity_id')),
+    fetchAll(() => supabase.from('ad_stats_daily').select('campaign_id').eq('entity_type', 'campaign').gt('conv_cnt', 0).order('stat_date'))
+  ]);
+  [recentUnits, convCamps].forEach(r => check(r.error));
+  const tracked = new Set((convCamps.data || []).map(r => r.campaign_id));
   const effects = bidChanges.error ? {} : await bidEffects(bidChanges.data).catch(e => { console.error('[ADS] 효과 계산 실패', e.message); return {}; });
 
   const zero = () => ({ imp: 0, clk: 0, cost: 0, conv: 0, conv_amt: 0 });
@@ -553,10 +563,46 @@ async function getAds({ days } = {}) {
     const g = unitInfo[u.adgroup_id];   // 같은 상품이 차종별 광고그룹 여러 곳에 있어서 그룹명을 같이 보여준다
     return { id, name: u.name || id, group: g?.name || null, unit_type: u.unit_type, campaign: c.name || '-', type: AD_TYPE[c.campaign_tp] || c.campaign_tp || '-', bid_amt: u.bid_amt, ...rate(t) };
   });
+  // 전환 추적이 안 된 캠페인(1년 내내 전환 0, 예: 파워링크)은 '전환 0'이 '측정 안 됨'이라 전환 기준 판단에서 뺀다
+  const isTracked = u => tracked.has(unitInfo[u.id]?.campaign_id);
   const spent = unitList.filter(u => u.cost > 0);
-  const waste = spent.filter(u => u.conv === 0 && u.cost >= 5000).sort((a, b) => b.cost - a.cost).slice(0, 15);
+  const waste = spent.filter(u => isTracked(u) && u.conv === 0 && u.cost >= 5000).sort((a, b) => b.cost - a.cost).slice(0, 15);
   const lowCtr = unitList.filter(u => u.imp >= 1000 && u.ctr < 0.003).sort((a, b) => b.imp - a.imp).slice(0, 10);
-  const best = spent.filter(u => u.conv > 0 && u.cost >= 3000).sort((a, b) => b.roas - a.roas).slice(0, 10);
+  const best = spent.filter(u => isTracked(u) && u.conv > 0 && u.cost >= 3000).sort((a, b) => b.roas - a.roas).slice(0, 10);
+
+  // ── 확인 필요 표시: 최근 2주(어제까지) vs 그 전 4주, 하루 평균으로 비교 ──
+  //   worse: 전에는 전환이 2건 이상 있었는데, 최근 2주에 예전 전환당 비용 이상을 쓰고 전환 0 → '진단 필요'
+  //          또는 전환당 비용이 1.5배 넘게 오름
+  //   still_bad: 전 4주·최근 2주 모두 전환 0인데 두 기간 다 5,000원 넘게 씀 → '조치 필요' (하루 광고비가 늘었으면 '더 나빠짐')
+  const win = {};
+  const recentFrom = kstDate(-14);
+  for (const r of recentUnits.data || []) {
+    const w = (win[r.entity_id] ||= { r: zero(), b: zero() });
+    addTo(String(r.stat_date).slice(0, 10) >= recentFrom ? w.r : w.b, r);
+  }
+  const unitBrief = id => {
+    const u = unitInfo[id] || {}, c = campInfo[u.campaign_id] || {}, g = unitInfo[u.adgroup_id];
+    return { id, name: u.name || id, group: g?.name || null, type: AD_TYPE[c.campaign_tp] || c.campaign_tp || '-', campaign: c.name || '-', bid_amt: u.bid_amt };
+  };
+  const per = (t, days) => ({ cost: t.cost, conv: t.conv, clk: t.clk, cost_day: Math.round(t.cost / days), cpa: t.conv ? Math.round(t.cost / t.conv) : null });
+  const alerts = { worse: [], still_bad: [] };
+  for (const [id, w] of Object.entries(win)) {
+    if (!tracked.has(unitInfo[id]?.campaign_id)) continue;
+    const b = per(w.b, 28), r = per(w.r, 14);
+    if (b.conv >= 2 && ((r.conv === 0 && r.cost >= Math.max(5000, b.cpa)) || (r.conv > 0 && r.cpa > b.cpa * 1.5)))
+      alerts.worse.push({ ...unitBrief(id), before: b, after: r, why: r.conv === 0 ? `예전엔 ${won(b.cpa)}원에 전환 1건이었는데, 최근 2주 ${won(r.cost)}원 쓰고 전환 0` : `전환당 비용 ${won(b.cpa)}원 → ${won(r.cpa)}원` });
+    else if (b.conv === 0 && r.conv === 0 && b.cost >= 5000 && r.cost >= 5000)
+      alerts.still_bad.push({ ...unitBrief(id), before: b, after: r, getting_worse: r.cost_day > b.cost_day, why: `6주째 전환 0 · 최근 2주 ${won(r.cost)}원` + (r.cost_day > b.cost_day ? ` (하루 ${won(b.cost_day)}원 → ${won(r.cost_day)}원으로 늘어남)` : '') });
+  }
+  alerts.worse.sort((a, b) => b.after.cost - a.after.cost);
+  alerts.still_bad.sort((a, b) => b.after.cost - a.after.cost);
+  // 전환 추적이 안 된 캠페인: 스토어 주문 기록(유입경로)으로 실제 판매를 대신 보여준다
+  const untracked = (camps.data || []).filter(c => !tracked.has(c.id) && byCamp[c.id]?.cost > 0).map(c => {
+    const re = c.campaign_tp === 'WEB_SITE' ? /^광고>검색광고/ : c.campaign_tp === 'SHOPPING' ? /^광고>쇼핑검색광고/ : null;
+    const os = re ? (orders.data || []).filter(o => !['cancelled', 'returned'].includes(o.status) && re.test(String(o.inflow || ''))) : [];
+    return { id: c.id, name: c.name, type: AD_TYPE[c.campaign_tp] || c.campaign_tp, cost: byCamp[c.id].cost,
+      store_orders: re ? os.length : null, store_sales: re ? os.reduce((s2, o) => s2 + Number(o.total_amount || 0), 0) : null };
+  });
 
   // 실제 스마트스토어 매출(취소·반품 제외)과 광고비 비교
   const storeSales = (orders.data || []).filter(o => !['cancelled', 'returned'].includes(o.status)).reduce((s, o) => s + Number(o.total_amount || 0), 0);
@@ -576,7 +622,7 @@ async function getAds({ days } = {}) {
     store_sales: storeSales,
     store_roas: total.cost ? storeSales / total.cost : 0,
     bizmoney: bm ? { balance, updated_at: bm.updated_at, days_left: last7 > 0 ? balance / last7 : null } : null,
-    diagnosis: { waste, low_ctr: lowCtr, best },
+    diagnosis: { waste, low_ctr: lowCtr, best, alerts, untracked, alert_window: { recent_from: recentFrom, base_from: kstDate(-42) } },
     bid_changes: (bidChanges.error ? [] : (bidChanges.data || [])).map(c => ({ ...c, effect: effects[c.id] || null })),   // 입찰가 변경 제안·기록 + 전후 2주 효과
     ads_diagnosis: (meta.data || []).find(m => m.key === 'ads_diagnosis')?.value || null,   // 2주마다 자동 진단 기록 { at, summary, next_at }
     has_data: (camps.data || []).length > 0

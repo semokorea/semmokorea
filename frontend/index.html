@@ -240,6 +240,19 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .inv-seg button.on.done { background: #d1fae5; color: #065f46; }
 .inv-seg button:disabled { opacity: .5; cursor: wait; }
 .inv-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: var(--text3); }
+.prog-select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; margin-bottom: 10px; background: var(--white); outline: none; }
+.prog-list { margin-bottom: 12px; }
+.prog-sec { font-size: 12px; font-weight: 700; color: var(--text2); margin: 4px 0 6px; } .prog-sec span { font-weight: 500; color: var(--text3); }
+.prog-done > summary { cursor: pointer; margin-top: 10px; }
+.prog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.prog-item { text-align: left; font-family: inherit; background: var(--white); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 11px; cursor: pointer; min-width: 0; }
+.prog-item.on { border-color: var(--green); box-shadow: 0 0 0 2px var(--green-l); }
+.prog-item-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.prog-no { font-family: monospace; font-size: 11px; font-weight: 700; color: var(--green); }
+.prog-item-t { font-size: 12px; margin: 4px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog-bar { height: 5px; background: #eef1f5; border-radius: 3px; overflow: hidden; } .prog-bar i { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+.prog-item-d { font-size: 10.5px; color: var(--text3); margin-top: 4px; }
+@media (max-width: 640px) { .prog-grid { grid-template-columns: 1fr; } }
 .oem-filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px 4px; }
 .oem-filters .fpill.warn:not(.on) { border-color: #fdba74; color: #b45309; }
 .qna-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; margin-left: 4px; }
@@ -958,7 +971,9 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
           <div style="font-size:16px;font-weight:700">해운 진행상황</div>
           <button class="btn btn-sm btn-amber" onclick="openStageModal()">업데이트</button>
         </div>
-        <select id="prog-sel" onchange="renderTL(this.value)" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;margin-bottom:12px;background:var(--white);outline:none"></select>
+        <select id="prog-client" class="prog-select" onchange="progPickClient(this.value)" aria-label="거래처 선택"></select>
+        <div id="prog-list" class="prog-list"></div>
+        <select id="prog-sel" hidden onchange="renderTL(this.value)"></select>
         <div class="card">
           <div class="card-head">
             <span class="card-title" id="tl-title"></span>
@@ -1697,6 +1712,41 @@ async function changeOemFlow(sel) {
   } finally {
     sel.disabled = false;
   }
+}
+
+// ── 해운 진행: 거래처별 보기 ──
+let progClient = '';   // '' = 전체 거래처
+const PROG_KEYS = ['quoted', 'received', 'sample', 'production', 'factory', 'china', 'sea', 'customs', 'cleared', 'delivered'];
+const progDone = o => o.status === 'delivered' || o.status === 'settled';
+const progPct = o => { const i = o.status === 'settled' ? PROG_KEYS.length - 1 : PROG_KEYS.indexOf(o.status); return i < 0 ? 0 : Math.round((i + 1) / PROG_KEYS.length * 100); };
+function progPickClient(id) { progClient = id; renderProgList(true); }
+function renderProgList(pickFirst) {
+  const sel = document.getElementById('prog-sel');
+  const all = (DATA.oem?.orders || []).filter(o => o.status !== 'cancelled' && (!progClient || o.client_id === progClient));
+  const active = all.filter(o => !progDone(o)).sort((a, b) => (a.expected_dt || '9') < (b.expected_dt || '9') ? -1 : 1);
+  const done = all.filter(progDone).sort((a, b) => String(b.delivered_dt || b.order_dt || '').localeCompare(String(a.delivered_dt || a.order_dt || '')));
+  // 보고 있던 주문이 이 거래처 것이 아니면 진행 중 첫 주문(없으면 완료 첫 주문)으로
+  let cur = sel.value;
+  if (pickFirst || !all.some(o => o.id === cur)) cur = (active[0] || done[0])?.id || '';
+  if (cur) sel.value = cur;
+  const item = o => {
+    const st = oemStatus(o.status);
+    const due = progDone(o) ? (o.delivered_dt ? '납품 ' + fmtDate(o.delivered_dt).slice(5).replace('-', '/') : '납품완료') : (o.expected_dt ? '납품예정 ' + fmtDate(o.expected_dt).slice(5).replace('-', '/') : '납품예정 -');
+    return `<button type="button" class="prog-item${o.id === cur ? ' on' : ''}" onclick="progShow('${esc(o.id)}')">` +
+      `<div class="prog-item-h"><span class="prog-no">${esc(o.order_no)}</span><span class="badge ${st.badge}">${esc(st.label)}</span></div>` +
+      `<div class="prog-item-t">${progClient ? '' : `<b>${esc(o.oem_clients?.name || '')}</b> · `}${esc(o.title || itemsText(o.oem_order_items))}</div>` +
+      `<div class="prog-bar"><i style="width:${progPct(o)}%"></i></div><div class="prog-item-d">${esc(due)}</div></button>`;
+  };
+  document.getElementById('prog-list').innerHTML = !all.length ? emptyMsg('이 거래처의 OEM 주문이 없습니다') :
+    (active.length ? `<div class="prog-sec">진행 중 <span>${active.length}건</span></div><div class="prog-grid">${active.map(item).join('')}</div>` : `<div class="prog-sec">진행 중 <span>0건</span></div>`) +
+    (done.length ? `<details class="prog-done"${active.length ? '' : ' open'}><summary class="prog-sec">납품 완료 <span>${done.length}건 · 눌러서 보기</span></summary><div class="prog-grid">${done.map(item).join('')}</div></details>` : '');
+  renderTL(cur);
+}
+function progShow(id) {
+  document.getElementById('prog-sel').value = id;
+  document.querySelectorAll('#prog-list .prog-item').forEach(b => b.classList.toggle('on', b.getAttribute('onclick').includes("'" + id + "'")));
+  renderTL(id);
+  document.getElementById('tl-title').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderTL(id) {
@@ -2855,9 +2905,17 @@ function renderOem(d) {
   const keep = progSel.value;                                   // 보고 있던 주문 유지
   progSel.innerHTML = opts;
   document.getElementById('su-order').innerHTML = opts;
-  const showId = prog.some(o => o.id === keep) ? keep : prog[0]?.id;
-  if (showId) progSel.value = showId;
-  renderTL(showId);
+  if (prog.some(o => o.id === keep)) progSel.value = keep;
+  // 거래처 선택: 주문에 나오는 거래처만, 진행 중 주문이 많은 순
+  const byClient = {};
+  prog.forEach(o => { const c = (byClient[o.client_id] ||= { id: o.client_id, name: o.oem_clients?.name || '-', all: 0, active: 0 }); c.all++; if (!progDone(o)) c.active++; });
+  const cl = Object.values(byClient).sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'ko'));
+  if (progClient && !byClient[progClient]) progClient = '';
+  const nActive = prog.filter(o => !progDone(o)).length;
+  document.getElementById('prog-client').innerHTML = `<option value="">전체 거래처 · 진행 중 ${nActive}건</option>` +
+    cl.map(c => `<option value="${esc(c.id)}">${esc(c.name)} · 진행 중 ${c.active}건 / 전체 ${c.all}건</option>`).join('');
+  document.getElementById('prog-client').value = progClient;
+  renderProgList(!prog.some(o => o.id === keep));   // 처음 열 때는 납품예정이 가장 가까운 진행 중 주문
 
   // 견적서
   document.getElementById('quote-list').innerHTML = d.quotes.length ? d.quotes.map(q => {
@@ -3292,7 +3350,7 @@ async function saveStage() {
     await loadData('oem');
     renderOem(DATA.oem);
     const ps = document.getElementById('prog-sel');
-    if ([...ps.options].some(op => op.value === id)) { ps.value = id; renderTL(id); }
+    if ([...ps.options].some(op => op.value === id)) { ps.value = id; renderProgList(); }
   } catch (e) {
     err.textContent = '서버에 연결할 수 없습니다.';
   } finally {

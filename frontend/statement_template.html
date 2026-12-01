@@ -57,6 +57,10 @@ tbody td{padding:2.5mm 3mm;border-bottom:0.3pt solid #ddd;vertical-align:middle}
 .payment-box{background:#FFF9E6;border-left:3pt solid #D97706;padding:4mm 5mm;border-radius:0 3px 3px 0;margin-bottom:4mm}
 .payment-title{font-size:8pt;font-weight:700;color:#D97706;margin-bottom:2mm}
 .payment-text{font-size:8pt;color:#444;line-height:1.9}
+.bank-info{background:#fff;border:0.5pt solid #D97706;border-radius:3px;padding:2.5mm 4mm;margin-bottom:2.5mm;display:flex;align-items:center;gap:4mm;font-size:8.5pt}
+.bank-label{font-weight:700;color:#D97706;letter-spacing:1px;font-size:7.5pt;min-width:14mm}
+.bank-account{color:#1a1a2e;letter-spacing:0.5px}
+.bank-account b{color:#1A6B3C;margin-right:1mm}
 
 .notes-box{background:#F0FAF4;border-left:3pt solid #1A6B3C;padding:4mm 5mm;border-radius:0 3px 3px 0;margin-bottom:6mm}
 .notes-title{font-size:8pt;font-weight:700;color:#1A6B3C;margin-bottom:2mm}
@@ -148,10 +152,14 @@ tbody td{padding:2.5mm 3mm;border-bottom:0.3pt solid #ddd;vertical-align:middle}
 
     <div class="payment-box">
       <div class="payment-title">결 제 안 내 / PAYMENT</div>
+      <div class="bank-info">
+        <span class="bank-label">입금 계좌</span>
+        <span class="bank-account"><b>{{bank_name}}</b> &nbsp; {{bank_account}} &nbsp; (예금주: {{bank_holder}})</span>
+      </div>
       <div class="payment-text">
         · 결제 완료 후 제품 생산이 시작됩니다.<br>
-        · 입금 계좌 및 결제 조건은 담당자({{rep_name}} · {{company_phone}})에게 문의 바랍니다.<br>
-        · 세금계산서는 입금 확인 후 발행됩니다.
+        · 세금계산서는 입금 확인 후 발행됩니다.<br>
+        · 문의: {{rep_name}} · {{company_phone}}
       </div>
     </div>
 

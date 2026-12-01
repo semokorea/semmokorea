@@ -59,9 +59,9 @@ async function updateInvoice(req, res) {
 //   eta → oem_orders.expected_dt, memo → oem_shipments.memo,
 //   중국 물류 이후 첫 진입 날짜 → oem_shipments.shipped_dt,
 //   납품완료 → delivered_dt, 정산완료 → settled_dt
-// 주문관리 상태: 견적서발행(quoted, 견적서 저장 시 자동 생성) → 주문접수(received) → 샘플진행중(sample)
+// 주문관리 상태: 제안단계(proposed, 제안서 저장 시 자동 생성) → 견적서발행(quoted, 견적서 저장 시 자동 생성) → 주문접수(received) → 샘플진행중(sample)
 //               → 메인진행중(production) → 출고중(factory~cleared, 해운 5단계) → 납품완료(delivered/settled)
-const STAGE_ORDER = ['quoted', 'received', 'sample', 'production', 'factory', 'china', 'sea', 'customs', 'cleared', 'delivered', 'settled'];
+const STAGE_ORDER = ['proposed', 'quoted', 'received', 'sample', 'production', 'factory', 'china', 'sea', 'customs', 'cleared', 'delivered', 'settled'];
 const VALID_STATUS = [...STAGE_ORDER, 'cancelled'];
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
@@ -93,7 +93,8 @@ async function updateStage(req, res) {
   if (idx >= 0 && idx < STAGE_ORDER.indexOf('delivered')) { upd.delivered_dt = null; upd.settled_dt = null; }
   if (status === 'delivered') upd.settled_dt = null;
   // 견적서발행 → 실제 진행으로 바뀌는 순간: 주문일을 그날로, 연결된 견적서는 '확정'
-  const becameOrder = order.status === 'quoted' && status !== 'quoted' && status !== 'cancelled';
+  // (제안단계에서 바로 넘어온 경우도 같은 처리)
+  const becameOrder = ['quoted', 'proposed'].includes(order.status) && !['quoted', 'proposed', 'cancelled'].includes(status);
   if (becameOrder) upd.order_dt = date;
 
   const { data: updated, error: upErr } = await supabase

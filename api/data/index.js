@@ -199,7 +199,7 @@ async function getOem() {
   const today     = kstDate();
   const monthStart = today.slice(0, 8) + '01';
   const yearStart  = today.slice(0, 4) + '-01-01';
-  const [orders, quotes, clients] = await Promise.all([
+  const [orders, quotes, clients, proposals] = await Promise.all([
     supabase
       .from('oem_orders')
       .select(`
@@ -225,17 +225,28 @@ async function getOem() {
       .from('oem_clients')
       .select('id, name, biz_no, rep_name, phone, email, address, memo, monthly_goal')
       .eq('is_active', true)
-      .order('name')
+      .order('name'),
+    supabase
+      .from('oem_proposals')
+      .select(`
+        id, proposal_no, status, title, valid_until, notes, total_amount, vat_amount, created_at, sent_at, adopted_at,
+        client_id, oem_order_id, quotation_id,
+        oem_clients ( name, address, biz_no, rep_name, phone, email ),
+        oem_proposal_items ( product_name, quantity, unit_price, total_price, features, photos, sort_order )
+      `)
+      .order('created_at', { ascending: false })
+      .limit(100)
   ]);
   [orders, quotes, clients].forEach(r => check(r.error));
+  if (proposals.error) console.error('[OEM] 제안서 조회 실패', proposals.error.message);   // 제안서 표가 없어도 나머지 화면은 뜨게
 
   const orderRows = orders.data || [];
   // 견적서발행(quoted)은 아직 확정 주문이 아니므로 수주·진행 집계에서 뺀다
-  const NOT_ACTIVE = ['quoted', 'delivered', 'settled', 'cancelled'];
+  const NOT_ACTIVE = ['proposed', 'quoted', 'delivered', 'settled', 'cancelled'];
   const monthAmount = {};
   const yearAmount  = {};
   for (const o of orderRows) {
-    if (o.status === 'quoted' || o.status === 'cancelled') continue;
+    if (['proposed', 'quoted', 'cancelled'].includes(o.status)) continue;
     if (!o.order_dt) continue;
     if (o.order_dt >= yearStart) {
       yearAmount[o.client_id] = (yearAmount[o.client_id] || 0) + (o.total_amount || 0);
@@ -248,6 +259,7 @@ async function getOem() {
   return {
     orders:  orderRows,
     quotes:  quotes.data || [],
+    proposals: proposals.data || [],
     clients: (clients.data || []).map(c => ({ ...c, month_amount: monthAmount[c.id] || 0, year_amount: yearAmount[c.id] || 0 })),
     metrics: {
       year:         Number(yearStart.slice(0, 4)),
@@ -255,11 +267,12 @@ async function getOem() {
       month_amount: Object.values(monthAmount).reduce((s, v) => s + v, 0),
       in_progress:  orderRows.filter(o => !NOT_ACTIVE.includes(o.status)).length,
       quoted:       orderRows.filter(o => o.status === 'quoted').length,
+      proposed:     orderRows.filter(o => o.status === 'proposed').length,
       due_this_month: orderRows.filter(o => o.expected_dt && o.expected_dt.slice(0, 7) === monthStart.slice(0, 7)
                                         && !NOT_ACTIVE.includes(o.status)).length,
       unsettled:    orderRows.filter(o => o.status === 'delivered').length,
       // 계산서 발행전: 견적 단계(quoted)·취소는 아직/더는 계산서 대상이 아니라 뺀다
-      invoice_pending: orderRows.filter(o => !o.invoice_issued && !['quoted', 'cancelled'].includes(o.status)).length
+      invoice_pending: orderRows.filter(o => !o.invoice_issued && !['proposed', 'quoted', 'cancelled'].includes(o.status)).length
     }
   };
 }
@@ -423,7 +436,7 @@ async function getDashboard({ year } = {}) {
   }
   for (const r of rocket.data || []) add(r.expected_dt, 'rocket', Number(r.received_amount || 0) || Number(r.order_amount || 0));
   for (const o of oem.data || []) {
-    if (['quoted', 'cancelled'].includes(o.status)) continue;
+    if (['proposed', 'quoted', 'cancelled'].includes(o.status)) continue;
     add(o.order_dt, 'oem', Number(o.total_amount || 0) + Number(o.vat_amount || 0));
   }
 
@@ -443,7 +456,7 @@ async function getDashboard({ year } = {}) {
   const prevY = thisYear - 1 >= DASH_FROM_YEAR ? String(thisYear - 1) : 'none';   // 2026년 이전은 비교하지 않음
   for (const o of shop.data || []) if (sold(o) && String(o.order_dt || '').startsWith(prevY) && String(o.order_dt).slice(5, 10) <= md && DASH_SOURCES.includes(o.channels?.code)) ytdPrev[o.channels.code] += Number(o.total_amount || 0);
   for (const r of rocket.data || []) if (String(r.expected_dt || '').startsWith(prevY) && String(r.expected_dt).slice(5, 10) <= md) ytdPrev.rocket += Number(r.received_amount || 0) || Number(r.order_amount || 0);
-  for (const o of oem.data || []) if (!['quoted', 'cancelled'].includes(o.status) && String(o.order_dt || '').startsWith(prevY) && String(o.order_dt).slice(5, 10) <= md) ytdPrev.oem += Number(o.total_amount || 0) + Number(o.vat_amount || 0);
+  for (const o of oem.data || []) if (!['proposed', 'quoted', 'cancelled'].includes(o.status) && String(o.order_dt || '').startsWith(prevY) && String(o.order_dt).slice(5, 10) <= md) ytdPrev.oem += Number(o.total_amount || 0) + Number(o.vat_amount || 0);
 
   const shopRows = shop.data || [], oemRows = oem.data || [];
   const unsettled = oemRows.filter(o => o.status === 'delivered');
@@ -459,7 +472,7 @@ async function getDashboard({ year } = {}) {
       shipping:      shopRows.filter(o => o.status === 'shipped').length,
       qna:           qna.error ? null : (qna.count || 0),
       oem_quoted:    oemRows.filter(o => o.status === 'quoted').length,
-      oem_progress:  oemRows.filter(o => !['quoted', 'delivered', 'settled', 'cancelled'].includes(o.status)).length,
+      oem_progress:  oemRows.filter(o => !['proposed', 'quoted', 'delivered', 'settled', 'cancelled'].includes(o.status)).length,
       oem_unsettled: unsettled.length,
       oem_unsettled_amount: unsettled.reduce((s, o) => s + Number(o.total_amount || 0) + Number(o.vat_amount || 0), 0),
       rocket_pending: (rocket.data || []).filter(r => r.status !== 'received').length

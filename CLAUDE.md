@@ -107,6 +107,8 @@
 - `shipments.order_id`에는 UNIQUE가 없어 `upsert(onConflict:'order_id')`가 실패함 → `api/shipments/bulk.js`는 조회 후 update/insert
 - `oem_orders.status` 값 규칙(프론트 `OEM_STATUS`/`OEM_FLOW`): `quoted`(견적서발행, 견적서 저장 시 자동 생성) → `received`(주문접수) → `sample`(샘플진행중) → `production`(메인진행중) → `factory, china, sea, customs, cleared`(= 주문관리의 '출고중', 해운 세부 단계) → `delivered`(납품완료) → `settled`(정산완료), `cancelled`. 주문관리 드롭다운과 해운진행 타임라인이 같은 값을 써서 자동 연동. quoted→진행으로 바뀌면 연결된 견적서가 confirmed. 단계별 날짜 이력 테이블은 아직 없음
 - 견적서 상태: `draft | sent | confirmed`
+- (2026-12-01) **OEM 제안서**: 표 `oem_proposals`·`oem_proposal_items`(제품당 features 긴 글 + photos jsonb [{url,path}] 최대 6장), 사진은 Supabase Storage 공개 버킷 `oem-proposals`(`db/add_oem_proposals.sql`). API는 `api/oem/quotes.js?type=proposal`(로직 `utils/oemProposals.js`, 함수 개수 그대로 11개): 저장·수정·상태·삭제, `action=photo`(화면에서 긴 변 1600px JPEG로 줄여 1장씩), `action=adopt`(같은 제품·수량·단가로 견적서 생성 → 같은 주문을 quoted로). 제안서 저장 시 주문관리에 **`proposed`(제안단계)** 주문 생성 — 상태 흐름 맨 앞. 채택해 만든 견적서를 지우면 주문은 삭제 대신 proposed로, 제안서는 sent로 되돌림
+- 제안서 PDF: 1쪽 표지(받는 회사·우리 회사·직인·요약·합계) + 제품마다 1쪽(사진 개수별 배치, 특징 글이 길면 글자 축소). **웹 글꼴 안 씀** — html2canvas가 구글 폰트 로딩 전에 그리면 띄어쓰기가 사라짐(견적서 PDF도 같은 방식이라 같은 문제 가능)
 - (2026-12-01) OEM 세금계산서: `oem_orders.invoice_issued`(기본 false)·`invoice_dt` (`db/add_oem_invoice.sql`). 주문관리 모든 주문에 [발행전|발행완료] 버튼 → `PATCH /api/oem/orders?id= {invoice_issued}`. 필터 '계산서 발행전'은 견적서발행·취소 제외
 
 ---

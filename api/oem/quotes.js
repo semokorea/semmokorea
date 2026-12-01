@@ -4,10 +4,12 @@
 // PATCH  /api/oem/quotes?id=... — 상태 변경 { status: 'draft'|'sent'|'confirmed' } (확정 시 주문관리 주문접수로 반영)
 // PUT    /api/oem/quotes?id=... — 내용 수정 (등록과 같은 body)
 // DELETE /api/oem/quotes?id=... — 삭제
+// ?type=proposal 은 제안서 (utils/oemProposals.js).
 // 견적번호는 QT-YYMM-NNN. 금액은 서버에서 다시 계산한다 (공급가액 = Σ수량×단가, 부가세 10%).
 // 저장 시 주문관리에 '견적서발행'(quoted) 상태의 OEM 주문도 만들어 연결한다 (oem_quotations.oem_order_id).
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
+const proposals = require('../../utils/oemProposals');   // ?type=proposal → 제안서 (함수 개수 제한 때문에 여기서 같이 처리)
 
 const MAX_INT = 2147483647;
 const MAX_ITEMS = 10;
@@ -60,6 +62,25 @@ async function clientExists(id) {
   return !!data;
 }
 
+// 견적서 한 건 저장: 번호(QT-YYMM-NNN) 생성 + 품목 저장. 견적서 등록과 제안서 채택이 같이 쓴다
+async function createQuoteRecord(row, items, prefix) {
+  let quote = null;
+  for (let attempt = 0; attempt < 3 && !quote; attempt++) {
+    const quote_no = await nextQuoteNo(prefix);
+    const { data, error } = await supabase.from('oem_quotations').insert({ ...row, quote_no }).select().single();
+    if (!error) quote = data;
+    else if (error.code !== '23505') throw new Error(error.message);
+  }
+  if (!quote) { const e = new Error('견적번호 생성에 실패했습니다. 다시 시도하세요.'); e.code = 409; throw e; }
+  const { error: itemErr } = await supabase.from('oem_quotation_items')
+    .insert(items.map((it, i) => ({ ...it, quotation_id: quote.id, sort_order: i + 1 })));
+  if (itemErr) {
+    await supabase.from('oem_quotations').delete().eq('id', quote.id);
+    throw new Error(itemErr.message);
+  }
+  return quote;
+}
+
 async function createQuote(req, res) {
   const b = req.body || {};
   const status = b.status || 'draft';
@@ -79,22 +100,9 @@ async function createQuote(req, res) {
     sent_at: status === 'sent' ? new Date().toISOString() : null
   };
 
-  let quote = null;
-  for (let attempt = 0; attempt < 3 && !quote; attempt++) {
-    let quote_no;
-    try { quote_no = await nextQuoteNo(prefix); } catch (e) { return res.status(500).json({ error: e.message }); }
-    const { data, error } = await supabase.from('oem_quotations').insert({ ...row, quote_no }).select().single();
-    if (!error) quote = data;
-    else if (error.code !== '23505') return res.status(500).json({ error: error.message });
-  }
-  if (!quote) return res.status(409).json({ error: '견적번호 생성에 실패했습니다. 다시 시도하세요.' });
-
-  const { error: itemErr } = await supabase.from('oem_quotation_items')
-    .insert(items.map((it, i) => ({ ...it, quotation_id: quote.id, sort_order: i + 1 })));
-  if (itemErr) {
-    await supabase.from('oem_quotations').delete().eq('id', quote.id);
-    return res.status(500).json({ error: itemErr.message });
-  }
+  let quote;
+  try { quote = await createQuoteRecord(row, items, prefix); }
+  catch (e) { return res.status(e.code === 409 ? 409 : 500).json({ error: e.message }); }
 
   // 주문관리에 '견적서발행' 상태의 OEM 주문을 함께 만들고 견적서와 연결한다.
   // 실패해도 견적서는 저장된 상태로 두고 경고만 돌려준다.
@@ -267,9 +275,14 @@ async function deleteQuote(req, res) {
     if (!q) return res.status(404).json({ error: '견적서를 찾을 수 없습니다.' });
 
     let orderNote = null, deleteOrderId = null;
+    const fromProposal = await proposals.onQuoteDeleted(id);   // 제안서에서 채택해 만든 견적서면 제안서를 '전달완료'로 되돌림
     if (q.oem_order_id) {
       const { data: o } = await supabase.from('oem_orders').select('id, order_no, status').eq('id', q.oem_order_id).maybeSingle();
-      if (o && o.status === 'quoted') { deleteOrderId = o.id; orderNote = `주문관리 ${o.order_no}(견적서발행)도 같이 삭제했습니다.`; }
+      if (o && o.status === 'quoted' && fromProposal) {
+        await supabase.from('oem_orders').update({ status: 'proposed', memo: `제안서 ${fromProposal.proposal_no}` }).eq('id', o.id);
+        orderNote = `주문관리 ${o.order_no}는 제안서 ${fromProposal.proposal_no}의 '제안단계'로 되돌렸습니다.`;
+      }
+      else if (o && o.status === 'quoted') { deleteOrderId = o.id; orderNote = `주문관리 ${o.order_no}(견적서발행)도 같이 삭제했습니다.`; }
       else if (o) orderNote = `주문관리 ${o.order_no}는 진행 중이라 남겨 두었습니다.`;
     }
 
@@ -289,6 +302,7 @@ async function deleteQuote(req, res) {
 
 module.exports = async (req, res) => {
   if (!verifyRequest(req)) return res.status(401).json({ error: '인증 필요' });
+  if (req.query.type === 'proposal') return proposals.handle(req, res, createQuoteRecord);
   if (req.method === 'POST') return createQuote(req, res);
   if (req.method === 'PATCH') return updateStatus(req, res);
   if (req.method === 'PUT') return editQuote(req, res);

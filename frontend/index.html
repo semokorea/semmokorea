@@ -272,6 +272,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 /* OEM 주문 상태 선택 */
 .oem-st { padding: 4px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; font-family: inherit; border: 1px solid transparent; cursor: pointer; outline: none; }
 .oem-st:focus { border-color: var(--green); }
+.oem-st-proposed   { background: #f5f3ff; color: #7c3aed; }
 .oem-st-quoted     { background: #ede9fe; color: #5b21b6; }
 .oem-st-received   { background: #dbeafe; color: #1d4ed8; }
 .oem-st-sample     { background: #fef3c7; color: #92400e; }
@@ -280,6 +281,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .oem-st-done       { background: #d1fae5; color: #065f46; }
 .oem-st-cancelled  { background: #f3f4f6; color: #6b7280; }
 /* OEM 상태별 색 (주문 흐름 순서대로 모두 다른 색) — 배지·주문관리 드롭다운·해운진행 카드 공통 */
+.ost-proposed   { background: #f5f3ff; color: #7c3aed; box-shadow: inset 0 0 0 1px #ddd6fe; }
 .ost-quoted     { background: #ede9fe; color: #5b21b6; }
 .ost-received   { background: #dbeafe; color: #1d4ed8; }
 .ost-sample     { background: #fef9c3; color: #854d0e; }
@@ -513,6 +515,34 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 }
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
+.pp-sheet { max-width: 680px; }
+.pp-prod { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px 4px; margin-bottom: 10px; background: #fcfdfc; }
+.pp-prod-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--green); }
+.pp-x { background: none; border: none; color: var(--red); font-size: 12px; cursor: pointer; font-family: inherit; }
+.pp-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.pp-amt { padding: 10px 2px; font-size: 14px; font-weight: 700; color: var(--green); }
+.pp-feat { min-height: 160px; line-height: 1.6; resize: vertical; }
+.pp-cnt { text-align: right; font-size: 10.5px; color: var(--text3); margin-top: 2px; }
+.pp-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.pp-ph { position: relative; aspect-ratio: 1; border-radius: 8px; background: #eef1ee center/cover no-repeat; border: 1px solid var(--border); }
+.pp-ph-add { border: 2px dashed #cbd5d0; background: #fafafa; color: var(--text2); font-size: 12px; font-family: inherit; cursor: pointer; line-height: 1.4; }
+.pp-ph-load { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; color: var(--text2); background: #f3f6f4; }
+.pp-ph-x, .pp-ph-l { position: absolute; top: 4px; width: 24px; height: 24px; border-radius: 12px; border: none; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; line-height: 24px; cursor: pointer; padding: 0; }
+.pp-ph-x { right: 4px; } .pp-ph-l { left: 4px; font-size: 10px; }
+.pp-main { position: absolute; left: 4px; bottom: 4px; background: var(--green); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 8px; }
+.pp-card { display: flex; gap: 10px; align-items: stretch; cursor: pointer; } .pp-card-b { flex: 1; min-width: 0; }
+.pp-thumb { width: 64px; height: 64px; flex: none; border-radius: 8px; background: #eef1ee center/cover no-repeat; }
+.pp-thumb-none { display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text3); }
+.pv-head { display: flex; justify-content: space-between; gap: 8px; background: var(--green); color: #fff; padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; }
+.pv-co { font-size: 15px; font-weight: 700; } .pv-sub { font-size: 11px; opacity: .85; margin-top: 2px; }
+.pv-total { font-size: 16px; font-weight: 700; text-align: right; white-space: nowrap; } .pv-total span { display: block; font-size: 10px; font-weight: 400; opacity: .85; }
+.pv-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pv-item-b { flex: 1; min-width: 0; } .pv-item-t { font-size: 13px; font-weight: 700; } .pv-item-s { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.pv-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; } .pv-row > span:first-child { color: var(--text2); }
+.pv-sel { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: inherit; }
+.pv-ord { color: var(--text2); }
+.pv-footer { flex-wrap: wrap; } .pv-footer .btn { flex: 1 1 auto; white-space: nowrap; }
+@media (max-width: 640px) { .pp-grid3 { grid-template-columns: 1fr 1fr; } .pp-grid3 > :last-child { grid-column: 1 / -1; } .pp-grid3 .pp-amt { padding: 0 2px 4px; } }
 .quote-sum { background: var(--green-l); border-radius: var(--radius-sm); padding: 10px 12px; }
 .qsum-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid #d1fae5; }
 .qsum-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; padding: 7px 0; color: var(--green); }
@@ -675,6 +705,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <button class="stab on" onclick="oemTab('order')">주문관리</button>
     <button class="stab" onclick="oemTab('progress')">해운진행</button>
     <button class="stab" onclick="oemTab('quote')">견적서</button>
+    <button class="stab" onclick="oemTab('proposal')">제안서</button>
     <button class="stab" onclick="oemTab('client')">거래처</button>
   </div>
 
@@ -1007,6 +1038,15 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="card" id="quote-list"></div>
       </div>
 
+      <!-- 제안서 -->
+      <div class="sub-page" id="op-proposal">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-size:16px;font-weight:700">제안서 관리</div>
+          <button class="btn btn-sm btn-amber" onclick="openProposalModal()">제안서 작성</button>
+        </div>
+        <div class="card" id="proposal-list"></div>
+      </div>
+
       <!-- 거래처 -->
       <div class="sub-page" id="op-client">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -1266,6 +1306,54 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
   </div>
 </div>
 
+<!-- 제안서 작성/수정 -->
+<div class="modal-back" id="m-proposal" onclick="if(event.target===this)closeModal('m-proposal')">
+  <div class="modal-sheet modal-pc pp-sheet">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title" id="pp-title">제안서 작성</div>
+      <div class="form-grid">
+        <div class="form-field"><label>받는 회사 (거래처) *</label><select class="client-select" id="pp-client"></select></div>
+        <div class="form-field"><label>유효기간</label><input type="date" id="pp-valid"></div>
+      </div>
+      <div class="form-field"><label>제안서 제목 (선택)</label><input id="pp-name" maxlength="200" placeholder="예: 차량용 루프박스 신제품 제안"></div>
+      <div id="pp-items"></div>
+      <button class="add-item-btn" id="pp-add-btn" onclick="ppAddProduct()">+ 제품 추가 (<span id="pp-ic">0</span>/5)</button>
+      <div class="quote-sum">
+        <div class="qsum-row"><span>공급가액</span><span id="pp-supply">0원</span></div>
+        <div class="qsum-row"><span>부가세 10%</span><span id="pp-vat">0원</span></div>
+        <div class="qsum-total"><span>합계 (VAT포함)</span><span id="pp-total">0원</span></div>
+      </div>
+      <div class="form-field" style="margin-top:10px"><label>추가 안내 (선택)</label><textarea id="pp-notes" rows="3" placeholder="납기, 최소 주문 수량, 결제 조건 등"></textarea></div>
+      <div id="pp-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('m-proposal')">취소</button>
+      <button class="btn pp-save" onclick="saveProposal(false)">저장</button>
+      <button class="btn btn-amber pp-save" onclick="saveProposal(true)">저장 후 PDF</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="pp-file" accept="image/*" multiple hidden onchange="ppFilesPicked(this)">
+
+<!-- 제안서 보기 -->
+<div class="modal-back" id="m-proposal-view" onclick="if(event.target===this)closeModal('m-proposal-view')">
+  <div class="modal-sheet modal-pc">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title" id="pv-title">제안서</div>
+      <div id="pv-body"></div>
+      <div id="pv-msg" style="display:none;margin-top:10px;padding:10px 12px;background:var(--green-l);border-radius:8px;font-size:12px;color:#15803d"></div>
+    </div>
+    <div class="modal-footer pv-footer">
+      <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteProposal()">삭제</button>
+      <button class="btn" onclick="closeModal('m-proposal-view');openProposalModal(currentProposalId)">수정</button>
+      <button class="btn" id="pv-pdf-btn" onclick="printProposal(currentProposalId)">PDF</button>
+      <button class="btn btn-green" id="pv-adopt-btn" onclick="adoptProposal()">채택 → 견적서</button>
+    </div>
+  </div>
+</div>
+
 <!-- 견적서 이미지 저장 -->
 <div class="modal-back" id="m-quote-img" onclick="if(event.target===this)closeModal('m-quote-img')">
   <div class="modal-sheet modal-pc">
@@ -1521,7 +1609,7 @@ function shopTab(t) {
 }
 
 // ── OEM 서브탭 ──
-const OEM_TABS = ['order','progress','quote','client'];
+const OEM_TABS = ['order','progress','quote','proposal','client'];
 function oemTab(t) {
   document.querySelectorAll('#oem-subtabs .stab').forEach((el,i) => el.classList.toggle('on', OEM_TABS[i]===t));
   OEM_TABS.forEach(k => { const el=document.getElementById('op-'+k); if(el) el.classList.toggle('active', k===t); });
@@ -1531,7 +1619,8 @@ function oemTab(t) {
 function onFab() {
   const isShop = document.getElementById('page-shop').classList.contains('active');
   const onQuoteTab = document.getElementById('op-quote')?.classList.contains('active');
-  if (isShop || onQuoteTab) openQuoteModal();
+  if (document.getElementById('op-proposal')?.classList.contains('active') && !isShop) openProposalModal();
+  else if (isShop || onQuoteTab) openQuoteModal();
   else openOemOrderModal();
 }
 
@@ -1645,6 +1734,7 @@ const STAGES = ['공장 출고 준비중','중국 물류 대기중','한국 운�
 const STAGE_DESC = ['중국 공장 생산 완료 후 출고 준비','중국 현지 물류센터 입고·선적 대기','해상 운송 중 (중국→한국)','부산/인천항 도착, 세관 통관 진행','통관 완료, 국내 배송 준비','거래처 납품 완료'];
 // oem_orders.status → 타임라인 단계 (received: 접수, 0~5: STAGES, settled: 정산완료)
 const OEM_STATUS = {
+  proposed:  { stage: -1, label: '제안단계',    badge: 'ost-proposed' },
   quoted:    { stage: -1, label: '견적서발행',  badge: 'ost-quoted' },
   received:  { stage: -1, label: '주문 접수',   badge: 'ost-received' },
   sample:    { stage: -1, label: '샘플진행중',  badge: 'ost-sample' },
@@ -1662,6 +1752,7 @@ function oemStatus(s) { return OEM_STATUS[s] || { stage: -1, label: s || '-', ba
 
 // 주문관리 탭에서 쓰는 5단계 상태 (해운 세부 단계는 '출고중' 하나로 묶음)
 const OEM_FLOW = [
+  { key: 'proposed',   label: '제안단계' },
   { key: 'quoted',     label: '견적서발행' },
   { key: 'received',   label: '주문접수' },
   { key: 'sample',     label: '샘플진행중' },
@@ -1729,7 +1820,7 @@ async function changeOemFlow(sel) {
 
 // ── 해운 진행: 거래처별 보기 ──
 let progClient = '';   // '' = 전체 거래처
-const PROG_KEYS = ['quoted', 'received', 'sample', 'production', 'factory', 'china', 'sea', 'customs', 'cleared', 'delivered'];
+const PROG_KEYS = ['proposed', 'quoted', 'received', 'sample', 'production', 'factory', 'china', 'sea', 'customs', 'cleared', 'delivered'];
 const progDone = o => o.status === 'delivered' || o.status === 'settled';
 const progPct = o => { const i = o.status === 'settled' ? PROG_KEYS.length - 1 : PROG_KEYS.indexOf(o.status); return i < 0 ? 0 : Math.round((i + 1) / PROG_KEYS.length * 100); };
 function progPickClient(id) { progClient = id; renderProgList(true); }
@@ -1780,6 +1871,7 @@ function renderTL(id) {
 
   // 전체 흐름: 주문관리 3단계 + 해운 6단계 (주문관리 상태와 같은 값을 쓰므로 자동 연동)
   const steps = [
+    { key: 'proposed',   title: '제품 제안',        desc: '제안서 전달, 거래처 검토 중' },
     { key: 'quoted',     title: '견적서 발행',      desc: '견적서 전달, 거래처 확정 대기' },
     { key: 'received',   title: '주문 접수',        desc: '거래처 주문 확정' },
     { key: 'sample',     title: '샘플 진행',        desc: '샘플 제작 및 확인' },
@@ -1791,7 +1883,7 @@ function renderTL(id) {
   const cur = o.status in keyIdx ? keyIdx[o.status] : -1;            // 취소 등은 -1
   const finished = o.status === 'delivered' || o.status === 'settled';
   // 단계별 이력 테이블이 아직 없어 알 수 있는 날짜만 표시한다
-  const dates = o.status === 'quoted'
+  const dates = o.status === 'proposed' ? { proposed: o.order_dt } : o.status === 'quoted'
     ? { quoted: o.order_dt }
     : { received: o.order_dt, china: ship.shipped_dt, delivered: o.delivered_dt || ship.delivered_dt };
 
@@ -2889,7 +2981,7 @@ function renderOem(d) {
     const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${won(o.total_amount)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
 
     // 상태별로 묶어서 표시 (납품완료는 맨 아래, 그 안에서는 미정산 → 정산완료 순)
-    const GROUP_ORDER = ['quoted', 'received', 'sample', 'production', 'shipping', 'cancelled', 'done'];
+    const GROUP_ORDER = ['proposed', 'quoted', 'received', 'sample', 'production', 'shipping', 'cancelled', 'done'];
     const groupLabel = k => k === 'cancelled' ? '취소' : (OEM_FLOW.find(f => f.key === k)?.label || k);
     const groups = GROUP_ORDER.map(k => ({
       key: k,
@@ -2931,6 +3023,7 @@ function renderOem(d) {
   renderProgList(!prog.some(o => o.id === keep));   // 처음 열 때는 납품예정이 가장 가까운 진행 중 주문
 
   // 견적서
+  renderProposals(d.proposals || []);
   document.getElementById('quote-list').innerHTML = d.quotes.length ? d.quotes.map(q => {
     const [lbl, cls] = QUOTE_STATUS[q.status] || [q.status, 'b-draft'];
     const n = (q.oem_quotation_items || []).length;
@@ -3461,8 +3554,9 @@ async function deleteQuote() {
   const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
   if (!q) return;
   const o = q.oem_order_id ? (DATA.oem?.orders || []).find(x => x.id === q.oem_order_id) : null;
+  const fromProp = (DATA.oem?.proposals || []).find(x => x.quotation_id === q.id);
   const note = o
-    ? (o.status === 'quoted' ? `\n주문관리의 ${o.order_no}(견적서발행)도 같이 삭제됩니다.` : `\n주문관리의 ${o.order_no}는 진행 중이라 그대로 남습니다.`)
+    ? (o.status === 'quoted' ? (fromProp ? `\n주문관리의 ${o.order_no}는 제안서 ${fromProp.proposal_no}의 '제안단계'로 되돌아갑니다.` : `\n주문관리의 ${o.order_no}(견적서발행)도 같이 삭제됩니다.`) : `\n주문관리의 ${o.order_no}는 진행 중이라 그대로 남습니다.`)
     : '';
   if (!confirm(`견적서 ${q.quote_no}를 삭제할까요? 되돌릴 수 없습니다.${note}`)) return;
   try {
@@ -3519,6 +3613,414 @@ async function saveQuote(thenPdf) {
   }
 }
 
+// ══════════ OEM 제안서: 고객에게 제품 제안 (단가·수량·특징·사진) → 채택하면 원클릭으로 견적서 ══════════
+// 저장하면 주문관리에 '제안단계' 주문이 같이 생기고, 채택하면 같은 주문이 '견적서발행'으로 넘어간다
+const PROPOSAL_STATUS = { draft: ['작성중', 'b-draft'], sent: ['전달완료', 'b-sent'], adopted: ['채택', 'b-conf'] };
+const PP_MAX_PRODUCTS = 5, PP_MAX_PHOTOS = 6;
+let currentProposalId = null, editingProposalId = null;
+let ppPhotos = {};          // 제품 칸 key → [{ url, path }] (첫 장이 대표)
+let ppKeySeq = 0, ppUploading = 0, ppPhotoTarget = null;
+
+function renderProposals(list) {
+  const box = document.getElementById('proposal-list');
+  if (!box) return;
+  box.innerHTML = (list || []).length ? list.map(p => {
+    const [lbl, cls] = PROPOSAL_STATUS[p.status] || [p.status, 'b-draft'];
+    const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+    const thumb = items.flatMap(it => it.photos || [])[0];
+    const name = p.title || (items[0] ? items[0].product_name + (items.length > 1 ? ` 외 ${items.length - 1}종` : '') : '');
+    return `<div class="order-card pp-card" onclick="openProposal('${esc(p.id)}')">` +
+      (thumb ? `<div class="pp-thumb" style="background-image:url('${esc(thumb.url)}')"></div>` : `<div class="pp-thumb pp-thumb-none">사진 없음</div>`) +
+      `<div class="pp-card-b"><div class="order-card-top"><div><div class="order-no">${esc(p.proposal_no)}</div><div class="order-name">${esc(p.oem_clients?.name)}</div></div><span class="badge ${cls}">${esc(lbl)}</span></div>` +
+      `<div class="order-product">${esc(name)}</div>` +
+      `<div class="order-meta"><span class="order-amount">${won((p.total_amount || 0) + (p.vat_amount || 0))}원</span><span class="order-time">${esc(fmtDate(p.created_at).replace(/-/g, '.'))}</span></div></div></div>`;
+  }).join('') : emptyMsg('작성된 제안서가 없습니다');
+}
+
+// ── 작성/수정 폼 ──
+function openProposalModal(id) {
+  const p = id ? (DATA.oem?.proposals || []).find(x => x.id === id) : null;
+  editingProposalId = p ? p.id : null;
+  document.getElementById('pp-title').textContent = p ? `제안서 수정 — ${p.proposal_no}` : '제안서 작성';
+  document.getElementById('pp-items').innerHTML = '';
+  ppPhotos = {};
+  const items = p ? (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order) : [];
+  (items.length ? items : [{}]).forEach(it => ppAddProduct(it));
+  document.getElementById('pp-client').value = p ? p.client_id : (document.getElementById('pp-client').value || '');
+  document.getElementById('pp-name').value = p?.title || '';
+  document.getElementById('pp-valid').value = p?.valid_until ? fmtDate(p.valid_until)
+    : new Date(Date.now() + 9 * 3600e3 + 30 * 864e5).toISOString().slice(0, 10);   // 기본 유효기간 30일
+  document.getElementById('pp-notes').value = p?.notes || '';
+  document.getElementById('pp-err').textContent = (DATA.oem?.clients || []).length ? '' : '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)';
+  ppCalc();
+  openModal('m-proposal');
+}
+function ppAddProduct(it = {}) {
+  const n = document.querySelectorAll('#pp-items .pp-prod').length;
+  if (n >= PP_MAX_PRODUCTS) { alert(`제품은 최대 ${PP_MAX_PRODUCTS}개까지 넣을 수 있어요.`); return; }
+  const key = 'k' + (++ppKeySeq);
+  ppPhotos[key] = (it.photos || []).slice(0, PP_MAX_PHOTOS);
+  const div = document.createElement('div');
+  div.className = 'pp-prod'; div.id = 'ppp-' + key;
+  div.innerHTML = `<div class="pp-prod-h"><b>제품 <span class="pp-n"></span></b><button type="button" class="pp-x" onclick="ppDelProduct('${key}')">삭제</button></div>
+    <div class="form-field"><label>제품명 *</label><input class="pp-pname" maxlength="200" placeholder="예: 타이탄엑스 루프박스 TX-480"></div>
+    <div class="pp-grid3">
+      <div class="form-field"><label>단가 (원, VAT 별도) *</label><input class="pp-price" type="number" inputmode="numeric" min="0" placeholder="0" oninput="ppCalc()"></div>
+      <div class="form-field"><label>수량 *</label><input class="pp-qty" type="number" inputmode="numeric" min="1" placeholder="0" oninput="ppCalc()"></div>
+      <div class="form-field"><label>금액</label><div class="pp-amt">0원</div></div>
+    </div>
+    <div class="form-field"><label>제품 특징</label><textarea class="pp-feat" rows="8" maxlength="3000" placeholder="소재·크기·무게, 장점, 다른 제품과 다른 점, 인증, 포장·납기 등을 자유롭게 적어 주세요" oninput="ppFeatCount(this)"></textarea><div class="pp-cnt">0 / 3,000자</div></div>
+    <div class="form-field"><label>제품 사진 <span style="font-weight:400;color:var(--text3)">· 3~4장 권장, 최대 ${PP_MAX_PHOTOS}장 · 첫 장이 대표 사진</span></label><div class="pp-photos" id="pph-${key}"></div></div>`;
+  document.getElementById('pp-items').appendChild(div);
+  div.querySelector('.pp-pname').value = it.product_name || '';
+  div.querySelector('.pp-price').value = it.unit_price ?? '';
+  div.querySelector('.pp-qty').value = it.quantity ?? '';
+  div.querySelector('.pp-feat').value = it.features || '';
+  ppFeatCount(div.querySelector('.pp-feat'));
+  ppRenderPhotos(key);
+  ppSync();
+}
+function ppDelProduct(key) {
+  if (document.querySelectorAll('#pp-items .pp-prod').length <= 1) { alert('제품은 최소 1개 필요해요.'); return; }
+  if (!confirm('이 제품을 제안서에서 뺄까요?')) return;
+  document.getElementById('ppp-' + key)?.remove();
+  delete ppPhotos[key];
+  ppSync();
+}
+function ppSync() {
+  const prods = document.querySelectorAll('#pp-items .pp-prod');
+  prods.forEach((el, i) => el.querySelector('.pp-n').textContent = i + 1);
+  document.getElementById('pp-ic').textContent = prods.length;
+  document.getElementById('pp-add-btn').style.display = prods.length >= PP_MAX_PRODUCTS ? 'none' : 'block';
+  ppCalc();
+}
+function ppFeatCount(t) { t.parentElement.querySelector('.pp-cnt').textContent = `${t.value.length.toLocaleString()} / 3,000자`; }
+function ppCalc() {
+  let sup = 0;
+  document.querySelectorAll('#pp-items .pp-prod').forEach(el => {
+    const amt = (parseInt(el.querySelector('.pp-price').value) || 0) * (parseInt(el.querySelector('.pp-qty').value) || 0);
+    el.querySelector('.pp-amt').textContent = won(amt) + '원';
+    sup += amt;
+  });
+  const vat = Math.round(sup * 0.1);
+  document.getElementById('pp-supply').textContent = won(sup) + '원';
+  document.getElementById('pp-vat').textContent = won(vat) + '원';
+  document.getElementById('pp-total').textContent = won(sup + vat) + '원';
+}
+function ppRenderPhotos(key) {
+  const box = document.getElementById('pph-' + key);
+  if (!box) return;
+  const list = ppPhotos[key] || [];
+  box.innerHTML = list.map((ph, i) => `<div class="pp-ph" style="background-image:url('${esc(ph.url)}')">${i === 0 ? '<span class="pp-main">대표</span>' : ''}` +
+      `<button type="button" class="pp-ph-x" onclick="ppDelPhoto('${key}',${i})" aria-label="사진 삭제">×</button>` +
+      (i > 0 ? `<button type="button" class="pp-ph-l" onclick="ppMovePhoto('${key}',${i})" aria-label="앞으로">◀</button>` : '') + `</div>`).join('') +
+    (box.dataset.loading ? `<div class="pp-ph pp-ph-load">올리는 중…<br>${box.dataset.loading}장</div>` : '') +
+    (list.length < PP_MAX_PHOTOS ? `<button type="button" class="pp-ph pp-ph-add" onclick="ppPickPhotos('${key}')">＋<br>사진 추가</button>` : '');
+}
+function ppPickPhotos(key) { ppPhotoTarget = key; const f = document.getElementById('pp-file'); f.value = ''; f.click(); }
+function ppDelPhoto(key, i) { ppPhotos[key].splice(i, 1); ppRenderPhotos(key); }
+function ppMovePhoto(key, i) { const a = ppPhotos[key]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; ppRenderPhotos(key); }
+// 사진은 휴대폰에서 긴 변 1600px JPEG로 줄여서 한 장씩 올린다 (원본 그대로면 느리고 서버 한도 4.5MB를 넘을 수 있음)
+function ppResize(file, max = 1600) {
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error(`"${file.name}"을(를) 읽을 수 없어요`)); };
+    img.src = url;
+  });
+}
+async function ppFilesPicked(input) {
+  const key = ppPhotoTarget, box = document.getElementById('pph-' + key);
+  if (!key || !box) return;
+  const room = PP_MAX_PHOTOS - (ppPhotos[key] || []).length;
+  const files = [...input.files].filter(f => f.type.startsWith('image/')).slice(0, room);
+  if (input.files.length > room) alert(`사진은 제품당 최대 ${PP_MAX_PHOTOS}장이라 ${files.length}장만 올려요.`);
+  if (!files.length) return;
+  ppUploading += files.length;
+  let left = files.length; box.dataset.loading = left; ppRenderPhotos(key);
+  const fails = [];
+  for (const f of files) {
+    try {
+      const data = await ppResize(f);
+      const res = await apiFetch('/oem/quotes?type=proposal&action=photo', { method: 'POST', body: JSON.stringify({ data }) });
+      const r = await res.json().catch(() => ({}));
+      if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+      if (!res.ok) throw new Error(r.error || res.status);
+      if (ppPhotos[key]) ppPhotos[key].push({ url: r.url, path: r.path });
+    } catch (e) { fails.push(e.message); }
+    left--; ppUploading--;
+    if (left) box.dataset.loading = left; else delete box.dataset.loading;
+    ppRenderPhotos(key);
+  }
+  if (fails.length) alert('사진 일부를 올리지 못했어요:\n' + fails.join('\n'));
+}
+function ppRead() {
+  return [...document.querySelectorAll('#pp-items .pp-prod')].map(el => ({
+    product_name: el.querySelector('.pp-pname').value.trim(),
+    unit_price: parseInt(el.querySelector('.pp-price').value) || 0,
+    quantity: parseInt(el.querySelector('.pp-qty').value) || 0,
+    features: el.querySelector('.pp-feat').value.trim(),
+    photos: ppPhotos[el.id.replace('ppp-', '')] || []
+  }));
+}
+async function saveProposal(thenPdf) {
+  const err = document.getElementById('pp-err');
+  if (ppUploading > 0) { err.textContent = '사진을 올리는 중이에요. 끝나면 다시 눌러 주세요.'; return; }
+  const items = ppRead();
+  const body = {
+    client_id: document.getElementById('pp-client').value,
+    title: document.getElementById('pp-name').value.trim(),
+    valid_until: document.getElementById('pp-valid').value || null,
+    notes: document.getElementById('pp-notes').value.trim(),
+    items
+  };
+  if (!body.client_id) { err.textContent = '받는 회사(거래처)를 선택하세요. 없으면 거래처 탭에서 먼저 등록하세요.'; return; }
+  const bad = items.find(i => !i.product_name || i.quantity < 1);
+  if (bad) { err.textContent = bad.product_name ? `"${bad.product_name}" 수량을 1 이상 입력하세요.` : '제품명이 비어 있는 제품이 있습니다.'; return; }
+  const few = items.filter(i => i.photos.length < 3).map(i => i.product_name);
+  if (few.length && !confirm(`사진이 3장보다 적은 제품이 있어요:\n${few.join('\n')}\n\n그래도 저장할까요?`)) return;
+  err.textContent = '';
+  document.querySelectorAll('.pp-save').forEach(b => b.disabled = true);
+  try {
+    const res = editingProposalId
+      ? await apiFetch('/oem/quotes?type=proposal&id=' + encodeURIComponent(editingProposalId), { method: 'PUT', body: JSON.stringify(body) })
+      : await apiFetch('/oem/quotes?type=proposal', { method: 'POST', body: JSON.stringify(body) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { closeModal('m-proposal'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) { err.textContent = r.error || ('저장 실패 (' + res.status + ')'); return; }
+    closeModal('m-proposal');
+    editingProposalId = null;
+    await loadData('oem');
+    renderOem(DATA.oem);
+    switchMain('oem'); oemTab('proposal');
+    if (r.warning) alert(r.warning);
+    if (r.orderNote) alert(r.orderNote);
+    if (thenPdf) printProposal(r.id);
+  } catch (e) {
+    err.textContent = '서버에 연결할 수 없습니다.';
+  } finally {
+    document.querySelectorAll('.pp-save').forEach(b => b.disabled = false);
+  }
+}
+
+// ── 보기 ──
+function openProposal(id) {
+  const p = (DATA.oem?.proposals || []).find(x => x.id === id);
+  if (!p) return;
+  currentProposalId = id;
+  const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+  const order = p.oem_order_id ? (DATA.oem?.orders || []).find(o => o.id === p.oem_order_id) : null;
+  const quote = p.quotation_id ? (DATA.oem?.quotes || []).find(q => q.id === p.quotation_id) : null;
+  document.getElementById('pv-title').textContent = '제안서 ' + p.proposal_no;
+  document.getElementById('pv-body').innerHTML =
+    `<div class="pv-head"><div><div class="pv-co">${esc(p.oem_clients?.name || '')} 귀중</div><div class="pv-sub">${esc(p.title || '')}${p.title ? ' · ' : ''}${esc(fmtDate(p.created_at).replace(/-/g, '.'))} 작성${p.valid_until ? ' · 유효 ' + esc(fmtDate(p.valid_until)) : ''}</div></div>` +
+      `<div class="pv-total">${won((p.total_amount || 0) + (p.vat_amount || 0))}원<span>VAT 포함</span></div></div>` +
+    items.map((it, i) => `<div class="pv-item">${(it.photos || [])[0] ? `<div class="pp-thumb" style="background-image:url('${esc(it.photos[0].url)}')"></div>` : `<div class="pp-thumb pp-thumb-none">사진 없음</div>`}` +
+      `<div class="pv-item-b"><div class="pv-item-t">${i + 1}. ${esc(it.product_name)}</div><div class="pv-item-s">단가 ${won(it.unit_price)}원 × ${won(it.quantity)}개 = <b>${won(it.total_price)}원</b></div>` +
+      `<div class="pv-item-s">사진 ${(it.photos || []).length}장 · 특징 ${(it.features || '').length.toLocaleString()}자</div></div></div>`).join('') +
+    `<div class="pv-row"><span>상태</span>` + (p.status === 'adopted'
+      ? `<span class="badge b-conf">채택</span>${quote ? ` <button class="btn btn-sm" onclick="closeModal('m-proposal-view');switchMain('oem');oemTab('quote');openQuote('${esc(quote.id)}')">견적서 ${esc(quote.quote_no)} 보기</button>` : ''}`
+      : `<select onchange="setProposalStatus(this.value)" class="pv-sel"><option value="draft"${p.status === 'draft' ? ' selected' : ''}>작성중</option><option value="sent"${p.status === 'sent' ? ' selected' : ''}>전달완료</option></select>`) +
+      (order ? `<span class="pv-ord">주문관리 ${esc(order.order_no)} · ${esc(oemStatus(order.status).label)}</span>` : '') + `</div>`;
+  const ad = document.getElementById('pv-adopt-btn');
+  ad.style.display = p.status === 'adopted' ? 'none' : '';
+  document.getElementById('pv-msg').style.display = 'none';
+  openModal('m-proposal-view');
+}
+async function proposalAction(method, qs, body) {
+  const res = await apiFetch('/oem/quotes?type=proposal' + qs, { method, body: body ? JSON.stringify(body) : undefined });
+  const r = await res.json().catch(() => ({}));
+  if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); throw new Error('401'); }
+  if (!res.ok) throw new Error(r.error || res.status);
+  return r;
+}
+async function setProposalStatus(v) {
+  try { await proposalAction('PATCH', '&id=' + encodeURIComponent(currentProposalId), { status: v }); await loadData('oem'); renderOem(DATA.oem); }
+  catch (e) { if (e.message !== '401') alert('상태 변경 실패: ' + e.message); }
+}
+async function deleteProposal() {
+  const p = (DATA.oem?.proposals || []).find(x => x.id === currentProposalId);
+  if (!p) return;
+  const o = p.oem_order_id ? (DATA.oem?.orders || []).find(x => x.id === p.oem_order_id) : null;
+  const note = o ? (o.status === 'proposed' ? `\n주문관리의 ${o.order_no}(제안단계)도 같이 삭제됩니다.` : `\n주문관리의 ${o.order_no}는 다음 단계라 그대로 남습니다.`) : '';
+  if (!confirm(`제안서 ${p.proposal_no}를 삭제할까요? 사진도 함께 지워지고 되돌릴 수 없습니다.${note}`)) return;
+  try {
+    const r = await proposalAction('DELETE', '&id=' + encodeURIComponent(p.id));
+    closeModal('m-proposal-view');
+    await loadData('oem'); renderOem(DATA.oem);
+    if (r.orderNote) alert(r.orderNote);
+  } catch (e) { if (e.message !== '401') alert('삭제 실패: ' + e.message); }
+}
+// 채택: 같은 제품·수량·단가로 견적서를 만들고(주문은 '견적서발행'으로), 바로 견적서 수정 화면을 연다
+async function adoptProposal() {
+  const p = (DATA.oem?.proposals || []).find(x => x.id === currentProposalId);
+  if (!p) return;
+  if (!confirm(`${p.oem_clients?.name || ''} 제안서 ${p.proposal_no}가 채택됐나요?\n\n같은 제품·수량·단가로 견적서를 만들고, 주문관리 주문을 '견적서발행'으로 넘깁니다.`)) return;
+  const btn = document.getElementById('pv-adopt-btn');
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    const r = await proposalAction('POST', '&action=adopt&id=' + encodeURIComponent(p.id));
+    closeModal('m-proposal-view');
+    await loadData('oem'); renderOem(DATA.oem);
+    switchMain('oem'); oemTab('quote');
+    alert(`견적서 ${r.quote_no || ''}를 만들었어요.\n내용을 확인하고, 필요하면 고친 뒤 저장 → PDF로 보내세요.`);
+    openQuoteModal(r.quote_id);
+  } catch (e) { if (e.message !== '401') alert('채택 처리 실패: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = '채택 → 견적서'; }
+}
+
+// ── PDF: 1쪽 표지(받는 회사·우리 회사·직인·제품 요약·합계) + 제품마다 1쪽(사진·특징) ──
+const PP_PDF_CSS = `
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕','Noto Sans KR','Noto Sans CJK KR',sans-serif;color:#1a1a2e;background:#fff}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.hd{background:#1A6B3C;color:#fff;padding:9mm 15mm 8mm;display:flex;justify-content:space-between;align-items:flex-start}
+.co{font-size:20pt;font-weight:700;margin-bottom:2.5mm}.cos{font-size:9pt;opacity:.85;margin-bottom:2mm}.com{font-size:7.5pt;opacity:.75}
+.dt{text-align:right}.dt h1{font-size:16pt;letter-spacing:4px;margin-bottom:3mm}.dm{font-size:8pt;opacity:.9;line-height:1.9}
+.hd2{background:#1A6B3C;color:#fff;padding:4mm 15mm;display:flex;justify-content:space-between;font-size:8pt}
+.hd2 b{font-size:9.5pt}
+.bd{flex:1;display:flex;flex-direction:column;padding:7mm 15mm 16mm;min-height:0}
+.ttl{font-size:13pt;font-weight:700;margin-bottom:4mm;color:#1A6B3C}
+.parties{display:flex;gap:5mm;margin-bottom:5mm}
+.party{flex:1;border-radius:3px;overflow:hidden;display:flex;flex-direction:column}
+.ph{background:#1A6B3C;color:#fff;padding:2.5mm 4mm;font-size:8pt;font-weight:700}
+.pb{background:#F0FAF4;padding:4mm;flex:1;position:relative}
+.pn{font-size:11.5pt;font-weight:700;margin-bottom:2mm}
+.pi{font-size:7.8pt;color:#555;line-height:1.85}
+.pi span{display:inline-block;width:14mm;color:#888}
+.stamp{position:absolute;right:3mm;bottom:2mm;width:24mm;height:24mm;opacity:.9}
+.pb.us{padding-right:28mm}
+.greet{font-size:9pt;color:#444;margin-bottom:4mm;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:3mm}
+thead tr{background:#1A6B3C;color:#fff}th{padding:2.6mm 3mm;font-size:8pt}
+td{padding:2.6mm 3mm;border-bottom:.3pt solid #ddd}tbody tr:nth-child(even){background:#F7FAF8}
+.c{text-align:center}.r{text-align:right}
+.sum{background:#F0FAF4;border-radius:3px;overflow:hidden;margin-bottom:4mm}
+.sr{display:flex;justify-content:space-between;padding:2.4mm 6mm;border-bottom:.3pt solid #d5e9dc;font-size:9pt}
+.sr.t{background:#1A6B3C;color:#fff;font-weight:700;font-size:11pt;padding:3.4mm 6mm;border:0}
+.notes{background:#F0FAF4;border-left:3pt solid #1A6B3C;padding:4mm 5mm;font-size:8.5pt;line-height:1.8;color:#333;white-space:pre-wrap}
+.nt{font-weight:700;color:#1A6B3C;font-size:8pt;margin-bottom:1.5mm}
+.next{margin-top:auto;font-size:8pt;color:#888;text-align:center}
+.pt{display:flex;align-items:baseline;gap:3mm;font-size:15pt;font-weight:700;margin-bottom:2.5mm}
+.pno{font-size:10pt;color:#fff;background:#1A6B3C;border-radius:2mm;padding:.6mm 2.4mm}
+.chips{display:flex;gap:2.5mm;margin-bottom:4mm;flex-wrap:wrap}
+.chip{background:#F0FAF4;border:.4pt solid #cfe5d7;border-radius:2mm;padding:1.6mm 3.2mm;font-size:9pt}
+.chip b{color:#1A6B3C}.chip.t{background:#1A6B3C;color:#fff;border-color:#1A6B3C}.chip.t b{color:#fff}
+.grid{height:120mm;display:grid;gap:2.5mm;margin-bottom:4mm;flex:none}
+.grid div{background-color:#eef1ee;background-size:cover;background-position:center;border-radius:2mm}
+.n1{grid-template:1fr/1fr}.n2{grid-template:1fr/1fr 1fr}
+.n3{grid-template:1fr 1fr/1.5fr 1fr}.n3 div:first-child{grid-row:span 2}
+.n4{grid-template:1fr 1fr/1fr 1fr}
+.n5{grid-template:1fr 1fr/1.4fr 1fr 1fr}.n5 div:first-child{grid-row:span 2}
+.n6{grid-template:1fr 1fr/1fr 1fr 1fr}
+.feat{flex:1;min-height:0;display:flex;flex-direction:column;border:.5pt solid #cfe5d7;border-radius:2mm;padding:4mm 5mm}
+.fl{font-size:9pt;font-weight:700;color:#1A6B3C;margin-bottom:2mm;flex:none}
+.fx{flex:1;min-height:0;overflow:hidden;font-size:10pt;line-height:1.75;color:#333;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.ft{position:absolute;left:0;right:0;bottom:0;background:#1A6B3C;color:#fff;padding:2.6mm 15mm;font-size:7pt;display:flex;justify-content:space-between;opacity:.95}`;
+
+function proposalHtml(p) {
+  const C = COMPANY;
+  const client = { ...(p.oem_clients || {}), ...((DATA.oem?.clients || []).find(c => c.id === p.client_id) || {}) };
+  const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+  const N = 1 + items.length;
+  const d = s => s ? esc(fmtDate(s).replace(/-/g, '.')) : '-';
+  const stamp = new URL('stamp_semockorea.png', location.href).href;
+  const foot = i => `<div class="ft"><span>${esc(C.company_name)} · 사업자 ${esc(C.biz_no)} · 대표 ${esc(C.rep_name)} · Tel ${esc(C.company_phone)}</span><span>${i} / ${N}</span></div>`;
+  const ci = (k, v) => v ? `<span>${k}</span>${esc(v)}<br>` : '';
+  const cover = `<div class="page">
+    <div class="hd"><div><div class="co">${esc(C.company_name)}</div><div class="cos">제품 제안서 · PRODUCT PROPOSAL</div><div class="com">사업자등록번호 ${esc(C.biz_no)} | 대표 ${esc(C.rep_name)} | ${esc(C.company_addr)}</div></div>
+      <div class="dt"><h1>제 안 서</h1><div class="dm">제안번호: ${esc(p.proposal_no)}<br>제 안 일: ${d(p.created_at)}<br>유효기간: ${d(p.valid_until)}<br>담 &nbsp;&nbsp;당: ${esc(C.rep_name)}</div></div></div>
+    <div class="bd">
+      ${p.title ? `<div class="ttl">${esc(p.title)}</div>` : ''}
+      <div class="parties">
+        <div class="party"><div class="ph">받는 회사 (TO)</div><div class="pb"><div class="pn">${esc(client.name || '')} 귀중</div><div class="pi">${ci('사업자', client.biz_no)}${ci('대표', client.rep_name)}${ci('연락처', client.phone)}${ci('이메일', client.email)}${ci('주소', client.address)}</div></div></div>
+        <div class="party"><div class="ph">제안 회사 (FROM)</div><div class="pb us"><div class="pn">${esc(C.company_name)}</div><div class="pi">${ci('사업자', C.biz_no)}${ci('대표', C.rep_name)}${ci('연락처', C.company_phone)}${ci('이메일', C.company_email)}${ci('주소', C.company_addr)}</div><img class="stamp" src="${stamp}" alt="직인"></div></div>
+      </div>
+      <div class="greet">귀사의 무궁한 발전을 기원합니다. 아래 제품을 제안드리오니 검토 부탁드립니다.</div>
+      <table><thead><tr><th class="c" style="width:10mm">No</th><th>제품명</th><th class="r" style="width:20mm">수량</th><th class="r" style="width:28mm">단가</th><th class="r" style="width:32mm">금액</th></tr></thead>
+      <tbody>${items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.product_name)}</td><td class="r">${won(it.quantity)}</td><td class="r">${won(it.unit_price)}</td><td class="r">${won(it.total_price)}</td></tr>`).join('')}</tbody></table>
+      <div class="sum"><div class="sr"><span>공급가액</span><span>${won(p.total_amount)} 원</span></div><div class="sr"><span>부가세 (10%)</span><span>${won(p.vat_amount)} 원</span></div><div class="sr t"><span>합계 (VAT 포함)</span><span>₩ ${won((p.total_amount || 0) + (p.vat_amount || 0))}</span></div></div>
+      ${p.notes ? `<div class="notes"><div class="nt">안내 사항</div>${esc(p.notes)}</div>` : ''}
+      <div class="next">제품별 사진과 상세 특징은 다음 장부터 이어집니다 ▶</div>
+    </div>${foot(1)}</div>`;
+  const pages = items.map((it, i) => {
+    const ph = (it.photos || []).slice(0, PP_MAX_PHOTOS);
+    return `<div class="page">
+      <div class="hd2"><b>${esc(C.company_name)} 제품 제안서</b><span>${esc(p.proposal_no)} · ${esc(client.name || '')} 귀중 · 제품 ${i + 1} / ${items.length}</span></div>
+      <div class="bd">
+        <div class="pt"><span class="pno">${String(i + 1).padStart(2, '0')}</span>${esc(it.product_name)}</div>
+        <div class="chips"><div class="chip">단가 <b>${won(it.unit_price)}원</b></div><div class="chip">수량 <b>${won(it.quantity)}개</b></div><div class="chip t">금액 <b>${won(it.total_price)}원</b> (VAT 별도)</div></div>
+        ${ph.length ? `<div class="grid n${ph.length}">${ph.map(x => `<div style="background-image:url('${esc(x.url)}')"></div>`).join('')}</div>` : ''}
+        <div class="feat"><div class="fl">제품 특징</div><div class="fx">${it.features ? esc(it.features) : '<span style="color:#aaa">-</span>'}</div></div>
+      </div>${foot(i + 2)}</div>`;
+  });
+  // 웹 글꼴(구글 폰트)은 쓰지 않는다: PDF로 찍는 순간 글꼴이 덜 받아져 있으면 글자 사이 띄어쓰기가 사라짐 → 기기에 있는 한글 글꼴 사용
+  return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><style>${PP_PDF_CSS}</style></head><body>${cover}${pages.join('')}</body></html>`;
+}
+
+// 여러 쪽 HTML → 쪽마다 A4 캔버스 (특징 글이 길면 글자 크기를 줄여 한 쪽에 맞춘다)
+async function renderPageCanvases(html, onPage) {
+  const W = 794, H = 1123;
+  const frame = document.createElement('iframe');
+  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;border:0`;
+  document.body.appendChild(frame);
+  try {
+    await new Promise(r => { frame.onload = r; frame.srcdoc = html; });
+    const doc = frame.contentDocument;
+    const pages = [...doc.querySelectorAll('.page')];
+    frame.style.height = H * pages.length + 'px';
+    // 사진(배경 이미지)·직인·글꼴을 다 받은 뒤 그린다
+    const urls = [...doc.querySelectorAll('[style*="background-image"]')].map(el => (/url\(['"]?([^'")]+)/.exec(el.getAttribute('style')) || [])[1]).filter(Boolean);
+    await Promise.all([...urls.map(u => new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = im.onerror = r; im.src = u; })),
+      ...[...doc.images].map(img => img.complete ? 0 : new Promise(r => { img.onload = img.onerror = r; }))]);
+    try { await Promise.race([doc.fonts.ready, new Promise(r => setTimeout(r, 3000))]); } catch (_) {}
+    doc.querySelectorAll('.fx').forEach(el => { let fs = 10; while (el.scrollHeight > el.clientHeight + 1 && fs > 6.5) { fs -= 0.5; el.style.fontSize = fs + 'pt'; } });
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = await window.html2canvas(pages[i], { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: W, height: H, windowWidth: W, windowHeight: H * pages.length });
+      await onPage(canvas, i, pages.length);
+    }
+    return pages.length;
+  } finally {
+    frame.remove();
+  }
+}
+
+async function printProposal(id) {
+  const p = (DATA.oem?.proposals || []).find(x => x.id === id);
+  if (!p) return;
+  const btn = document.getElementById('pv-pdf-btn'), msg = document.getElementById('pv-msg');
+  const viewOpen = document.getElementById('m-proposal-view').classList.contains('open');
+  if (!viewOpen) openProposal(id);
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  msg.style.display = 'block'; msg.textContent = 'PDF를 만드는 중입니다… (사진이 많으면 몇 초 걸려요)';
+  try {
+    await Promise.all([
+      loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+      loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+    ]);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    await renderPageCanvases(proposalHtml(p), (canvas, i, n) => {
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
+      msg.textContent = `PDF를 만드는 중입니다… ${i + 1} / ${n}쪽`;
+    });
+    const fileName = `${p.proposal_no}_${p.oem_clients?.name || '제안서'}_제안서.pdf`.replace(/[\\/:*?"<>|]/g, '_');
+    await saveBlob(pdf.output('blob'), fileName);
+    msg.textContent = `PDF 저장 완료: ${fileName}`;
+  } catch (e) {
+    msg.style.display = 'none';
+    alert('PDF 생성 실패: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'PDF';
+  }
+}
+
 // ── OEM 정산 (납품완료 주문만 정산 가능) ──
 let oemUnsettledOnly = false;
 
@@ -3533,7 +4035,7 @@ function toggleUnsettledFilter() { setOemFilter(oemUnsettledOnly ? '' : 'unsettl
 // ── 세금계산서 발행 여부: 모든 주문에 [발행전 | 발행완료] 버튼, '계산서 발행전' 필터 ──
 // 발행전 필터에서는 견적서발행(quoted)·취소 주문은 뺀다 (아직/더는 계산서 대상이 아님)
 let oemInvoiceOnly = false;
-const invoicePending = o => !o.invoice_issued && !['quoted', 'cancelled'].includes(o.status);
+const invoicePending = o => !o.invoice_issued && !['proposed', 'quoted', 'cancelled'].includes(o.status);
 function setOemFilter(f) {
   oemUnsettledOnly = f === 'unsettled';
   oemInvoiceOnly = f === 'invoice';

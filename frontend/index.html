@@ -279,6 +279,19 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .oem-st-shipping   { background: #fce7f3; color: #9d174d; }
 .oem-st-done       { background: #d1fae5; color: #065f46; }
 .oem-st-cancelled  { background: #f3f4f6; color: #6b7280; }
+/* OEM 상태별 색 (주문 흐름 순서대로 모두 다른 색) — 배지·주문관리 드롭다운·해운진행 카드 공통 */
+.ost-quoted     { background: #ede9fe; color: #5b21b6; }
+.ost-received   { background: #dbeafe; color: #1d4ed8; }
+.ost-sample     { background: #fef9c3; color: #854d0e; }
+.ost-production { background: #ffedd5; color: #9a3412; }
+.ost-factory    { background: #fee2e2; color: #b91c1c; }
+.ost-china      { background: #fce7f3; color: #9d174d; }
+.ost-sea        { background: #cffafe; color: #0e7490; }
+.ost-customs    { background: #e0e7ff; color: #3730a3; }
+.ost-cleared    { background: #ccfbf1; color: #0f766e; }
+.ost-delivered  { background: #d1fae5; color: #065f46; }
+.ost-settled    { background: #e2e8f0; color: #334155; }
+.ost-cancelled  { background: #f3f4f6; color: #6b7280; }
 /* 스토어별 집계 표 */
 .sum-tbl th.num, .sum-tbl td.num { text-align: right; }
 .sum-tbl td { vertical-align: top; }
@@ -1632,18 +1645,18 @@ const STAGES = ['공장 출고 준비중','중국 물류 대기중','한국 운�
 const STAGE_DESC = ['중국 공장 생산 완료 후 출고 준비','중국 현지 물류센터 입고·선적 대기','해상 운송 중 (중국→한국)','부산/인천항 도착, 세관 통관 진행','통관 완료, 국내 배송 준비','거래처 납품 완료'];
 // oem_orders.status → 타임라인 단계 (received: 접수, 0~5: STAGES, settled: 정산완료)
 const OEM_STATUS = {
-  quoted:    { stage: -1, label: '견적서발행',  badge: 'b-sent' },
-  received:  { stage: -1, label: '주문 접수',   badge: 'b-new' },
-  sample:    { stage: -1, label: '샘플진행중',  badge: 'b-prod' },
-  production:{ stage: -1, label: '메인진행중',  badge: 'b-prod' },
-  factory:   { stage: 0,  label: '공장준비',    badge: 'b-prod' },
-  china:     { stage: 1,  label: '중국물류',    badge: 'b-prod' },
-  sea:       { stage: 2,  label: '한국운송중',  badge: 'b-transit' },
-  customs:   { stage: 3,  label: '통관중',      badge: 'b-transit' },
-  cleared:   { stage: 4,  label: '통관완료',    badge: 'b-ready' },
-  delivered: { stage: 5,  label: '납품완료',    badge: 'b-ready' },
-  settled:   { stage: 5,  label: '정산완료',    badge: 'b-done' },
-  cancelled: { stage: -1, label: '취소',        badge: 'b-done' }
+  quoted:    { stage: -1, label: '견적서발행',  badge: 'ost-quoted' },
+  received:  { stage: -1, label: '주문 접수',   badge: 'ost-received' },
+  sample:    { stage: -1, label: '샘플진행중',  badge: 'ost-sample' },
+  production:{ stage: -1, label: '메인진행중',  badge: 'ost-production' },
+  factory:   { stage: 0,  label: '공장준비',    badge: 'ost-factory' },
+  china:     { stage: 1,  label: '중국물류',    badge: 'ost-china' },
+  sea:       { stage: 2,  label: '한국운송중',  badge: 'ost-sea' },
+  customs:   { stage: 3,  label: '통관중',      badge: 'ost-customs' },
+  cleared:   { stage: 4,  label: '통관완료',    badge: 'ost-cleared' },
+  delivered: { stage: 5,  label: '납품완료',    badge: 'ost-delivered' },
+  settled:   { stage: 5,  label: '정산완료',    badge: 'ost-settled' },
+  cancelled: { stage: -1, label: '취소',        badge: 'ost-cancelled' }
 };
 function oemStatus(s) { return OEM_STATUS[s] || { stage: -1, label: s || '-', badge: 'b-draft' }; }
 
@@ -1686,7 +1699,7 @@ function oemStatusSelect(o) {
   const opts = OEM_FLOW.map(f => `<option value="${f.key}"${f.key === cur ? ' selected' : ''}>${f.label}</option>`).join('')
     + (cur === 'cancelled' ? '<option value="cancelled" selected>취소</option>' : '');
   const sub = SHIPPING_STAGES.includes(o.status) || o.status === 'settled' ? `<div style="font-size:10px;color:var(--text3);margin-top:2px">${esc(oemStatus(o.status).label)}</div>` : '';
-  return `<select class="oem-st oem-st-${cur}" data-id="${esc(o.id)}" onclick="event.stopPropagation()" onchange="changeOemFlow(this)">${opts}</select>${sub}`;
+  return `<select class="oem-st oem-st-${cur} ost-${esc(o.status)}" data-id="${esc(o.id)}" onclick="event.stopPropagation()" onchange="changeOemFlow(this)">${opts}</select>${sub}`;
 }
 
 async function changeOemFlow(sel) {

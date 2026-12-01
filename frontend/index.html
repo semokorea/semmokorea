@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="세모 어드민">
-<meta name="theme-color" content="#66202F">
+<meta name="theme-color" content="#81131D">
 <!-- 홈 화면 앱 아이콘 -->
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -27,11 +27,11 @@
 </style>
 <style>
 :root {
-  /* 회사 대표색 = 로고 색 (#66202F 와인). 이름은 예전 그대로 --green (코드 곳곳에서 써서) — '완료' 같은 상태 표시는 초록 그대로 */
-  --green: #66202F;
-  --green-d: #4E1723;
-  --green-l: #F8F1F3;
-  --green-ll: #F2E4E8;
+  /* 회사 대표색 = 로고 색 (#81131D 와인). 이름은 예전 그대로 --green (코드 곳곳에서 써서) — '완료' 같은 상태 표시는 초록 그대로 */
+  --green: #81131D;
+  --green-d: #5F0D15;
+  --green-l: #FBF1F2;
+  --green-ll: #F6E3E5;
   --amber: #d97706;
   --amber-l: #fffbeb;
   --red: #dc2626;
@@ -59,18 +59,18 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 /* ══ 로그인 ══ */
 #login-screen {
   display: flex; align-items: center; justify-content: center;
-  min-height: 100vh; background: linear-gradient(145deg, #F8F1F3 0%, #F2E4E8 100%);
+  min-height: 100vh; background: linear-gradient(145deg, #FBF1F2 0%, #F6E3E5 100%);
   padding: 20px;
 }
 .login-card {
   background: var(--white); border-radius: 20px; padding: 36px 28px;
-  width: 100%; max-width: 380px; box-shadow: 0 8px 32px rgba(102,32,47,0.12);
+  width: 100%; max-width: 380px; box-shadow: 0 8px 32px rgba(129,19,29,0.12);
 }
 .login-logo { text-align: center; margin-bottom: 28px; }
 .login-logo-mark {
   width: 56px; height: 56px; background: var(--green); border-radius: 16px;
   display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;
-  box-shadow: 0 4px 12px rgba(102,32,47,0.3);
+  box-shadow: 0 4px 12px rgba(129,19,29,0.3);
 }
 .login-logo-mark svg { width: 30px; height: 30px; }
 .login-logo-img { display: block; width: 200px; max-width: 70%; height: auto; margin: 0 auto 14px; }
@@ -83,12 +83,12 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
   border-radius: var(--radius-sm); font-size: 15px; font-family: inherit;
   outline: none; background: var(--gray-l); transition: all .15s;
 }
-.login-field input:focus { border-color: var(--green); background: var(--white); box-shadow: 0 0 0 3px rgba(102,32,47,0.1); }
+.login-field input:focus { border-color: var(--green); background: var(--white); box-shadow: 0 0 0 3px rgba(129,19,29,0.1); }
 .login-btn {
   width: 100%; padding: 14px; background: var(--green); color: var(--white);
   border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600;
   cursor: pointer; font-family: inherit; margin-top: 6px; transition: background .15s;
-  box-shadow: 0 4px 12px rgba(102,32,47,0.25);
+  box-shadow: 0 4px 12px rgba(129,19,29,0.25);
 }
 .login-btn:active { background: var(--green-d); transform: scale(0.99); }
 .login-error { color: var(--red); font-size: 12px; margin-top: 8px; text-align: center; min-height: 16px; }
@@ -188,7 +188,7 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .tbl th { text-align: left; padding: 9px 10px; background: #fafafa; color: var(--text2); font-weight: 500; border-bottom: 1px solid var(--border); font-size: 11px; white-space: nowrap; }
 .tbl td { padding: 9px 10px; border-bottom: 1px solid #f5f5f5; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbl tr:hover td { background: var(--green-l); }
-.tbl tr.sel td { background: #F8F1F3; }
+.tbl tr.sel td { background: #FBF1F2; }
 .tbl tr:last-child td { border-bottom: none; }
 
 /* ── 모바일 주문 카드 ── */
@@ -206,7 +206,7 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 /* ── 버튼 ── */
 .btn { padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--text); font-family: inherit; transition: all .12s; }
 .btn:active { transform: scale(.98); }
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); box-shadow: 0 2px 8px rgba(102,32,47,0.2); }
+.btn-green { background: var(--green); color: #fff; border-color: var(--green); box-shadow: 0 2px 8px rgba(129,19,29,0.2); }
 .btn-green:hover { background: var(--green-d); }
 .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
 .btn-outline { background: transparent; border-color: var(--green); color: var(--green); }
@@ -218,7 +218,7 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
   display: none; position: fixed; bottom: 80px; right: 16px; z-index: 90;
   width: 52px; height: 52px; border-radius: 50%; background: var(--green);
   color: #fff; border: none; cursor: pointer; font-size: 24px; line-height: 1;
-  box-shadow: 0 4px 16px rgba(102,32,47,0.35); align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(129,19,29,0.35); align-items: center; justify-content: center;
   transition: transform .15s;
 }
 .fab:active { transform: scale(.92); }
@@ -498,7 +498,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 
 /* ── 견적서 품목 ── */
 .item-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 8px; }
-.item-tbl th { padding: 7px 6px; background: var(--green-l); color: var(--green); font-weight: 600; font-size: 11px; border-bottom: 1px solid #ecdde2; text-align: left; }
+.item-tbl th { padding: 7px 6px; background: var(--green-l); color: var(--green); font-weight: 600; font-size: 11px; border-bottom: 1px solid #F0DADD; text-align: left; }
 .item-tbl td { padding: 5px 4px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .item-inp { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 5px; font-size: 12px; font-family: inherit; }
 .item-inp:focus { outline: none; border-color: var(--green); }
@@ -579,7 +579,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .pv-footer { flex-wrap: wrap; } .pv-footer .btn { flex: 1 1 auto; white-space: nowrap; }
 @media (max-width: 640px) { .pp-grid3 { grid-template-columns: 1fr 1fr; } .pp-grid3 > :last-child { grid-column: 1 / -1; } .pp-grid3 .pp-amt { padding: 0 2px 4px; } }
 .quote-sum { background: var(--green-l); border-radius: var(--radius-sm); padding: 10px 12px; }
-.qsum-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid #ecdde2; }
+.qsum-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid #F0DADD; }
 .qsum-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; padding: 7px 0; color: var(--green); }
 
 /* ── OEM 진행 타임라인 ── */
@@ -692,7 +692,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 <div id="login-screen">
   <div class="login-card">
     <div class="login-logo">
-      <img class="login-logo-img" src="logo_semokorea.png" alt="SEMO KOREA 세모코리아">
+      <img class="login-logo-img" src="logo_semokorea_full.png" alt="SEMO KOREA 세모코리아">
       <div class="login-brand">세모코리아 어드민</div>
       <div class="login-sub">통합 운영 관리 시스템</div>
     </div>
@@ -4031,18 +4031,18 @@ const PP_PDF_CSS = `
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕','Noto Sans KR','Noto Sans CJK KR',sans-serif;color:#1a1a2e;background:#fff}
 .page{width:210mm;height:297mm;position:relative;overflow:hidden;display:flex;flex-direction:column;background:#fff}
-.hd{background:#66202F;color:#fff;padding:9mm 15mm 8mm;display:flex;justify-content:space-between;align-items:flex-start}
+.hd{background:#81131D;color:#fff;padding:9mm 15mm 8mm;display:flex;justify-content:space-between;align-items:flex-start}
 .co{font-size:20pt;font-weight:700;margin-bottom:2.5mm}.cos{font-size:9pt;opacity:.85;margin-bottom:2mm}.com{font-size:7.5pt;opacity:.75}
 .dt{text-align:right}.dt h1{font-size:16pt;letter-spacing:4px;margin-bottom:3mm}.dm{font-size:8pt;opacity:.9;line-height:1.9}
-.hd2{background:#66202F;color:#fff;padding:4mm 15mm;display:flex;justify-content:space-between;font-size:8pt}
+.hd2{background:#81131D;color:#fff;padding:4mm 15mm;display:flex;justify-content:space-between;font-size:8pt}
 .hd2 b{font-size:9.5pt}
 .bd{flex:1;padding:7mm 15mm 0;min-height:0;overflow:hidden}
 .page>.ft{position:static;flex:none;margin-top:3mm}
-.ttl{font-size:13pt;font-weight:700;margin-bottom:4mm;color:#66202F}
+.ttl{font-size:13pt;font-weight:700;margin-bottom:4mm;color:#81131D}
 .parties{display:flex;gap:5mm;margin-bottom:5mm}
 .party{flex:1;border-radius:3px;overflow:hidden;display:flex;flex-direction:column}
-.ph{background:#66202F;color:#fff;padding:2.5mm 4mm;font-size:8pt;font-weight:700}
-.pb{background:#F8F1F3;padding:4mm;flex:1;position:relative}
+.ph{background:#81131D;color:#fff;padding:2.5mm 4mm;font-size:8pt;font-weight:700}
+.pb{background:#FBF1F2;padding:4mm;flex:1;position:relative}
 .pn{font-size:11.5pt;font-weight:700;margin-bottom:2mm}
 .pi{font-size:7.8pt;color:#555;line-height:1.85}
 .pi span{display:inline-block;width:14mm;color:#888}
@@ -4050,31 +4050,31 @@ body{font-family:'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕','Noto San
 .pb.us{padding-right:28mm}
 .greet{font-size:9pt;color:#444;margin-bottom:4mm;line-height:1.7}
 table{width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:3mm}
-thead tr{background:#66202F;color:#fff}th{padding:2.6mm 3mm;font-size:8pt}
-td{padding:2.6mm 3mm;border-bottom:.3pt solid #ddd}tbody tr:nth-child(even){background:#FBF7F8}
+thead tr{background:#81131D;color:#fff}th{padding:2.6mm 3mm;font-size:8pt}
+td{padding:2.6mm 3mm;border-bottom:.3pt solid #ddd}tbody tr:nth-child(even){background:#FCF7F7}
 .c{text-align:center}.r{text-align:right}
-.sum{background:#F8F1F3;border-radius:3px;overflow:hidden;margin-bottom:3mm}
-.sr{display:flex;justify-content:space-between;padding:2.4mm 6mm;border-bottom:.3pt solid #EBDCE1;font-size:9pt}
-.sr.t{background:#66202F;color:#fff;font-weight:700;font-size:11pt;padding:3.4mm 6mm;border:0}
-.notes{background:#F8F1F3;border-left:3pt solid #66202F;padding:4mm 5mm;font-size:8.5pt;line-height:1.8;color:#333;white-space:pre-wrap}
-.nt{font-weight:700;color:#66202F;font-size:8pt;margin-bottom:1.5mm}
+.sum{background:#FBF1F2;border-radius:3px;overflow:hidden;margin-bottom:3mm}
+.sr{display:flex;justify-content:space-between;padding:2.4mm 6mm;border-bottom:.3pt solid #EFDCDE;font-size:9pt}
+.sr.t{background:#81131D;color:#fff;font-weight:700;font-size:11pt;padding:3.4mm 6mm;border:0}
+.notes{background:#FBF1F2;border-left:3pt solid #81131D;padding:4mm 5mm;font-size:8.5pt;line-height:1.8;color:#333;white-space:pre-wrap}
+.nt{font-weight:700;color:#81131D;font-size:8pt;margin-bottom:1.5mm}
 .pt{display:flex;align-items:baseline;gap:3mm;font-size:15pt;font-weight:700;margin-bottom:2.5mm}
-.pno{font-size:10pt;color:#fff;background:#66202F;border-radius:2mm;padding:.6mm 2.4mm}
+.pno{font-size:10pt;color:#fff;background:#81131D;border-radius:2mm;padding:.6mm 2.4mm}
 .chips{display:flex;gap:2.5mm;margin-bottom:4mm;flex-wrap:wrap}
-.chip{background:#F8F1F3;border:.4pt solid #E7D3D9;border-radius:2mm;padding:1.6mm 3.2mm;font-size:9pt}
-.chip b{color:#66202F}.chip.t{background:#66202F;color:#fff;border-color:#66202F}.chip.t b{color:#fff}
+.chip{background:#FBF1F2;border:.4pt solid #ECD3D6;border-radius:2mm;padding:1.6mm 3.2mm;font-size:9pt}
+.chip b{color:#81131D}.chip.t{background:#81131D;color:#fff;border-color:#81131D}.chip.t b{color:#fff}
 .grid{display:grid;gap:3mm;justify-content:center;margin-bottom:3.5mm}
 .grid div{background-color:#f4f6f4;background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:2mm;border:.4pt solid #ECE3E6}
-.feat{border:.5pt solid #E7D3D9;border-radius:2mm;padding:3.5mm 5mm}
-.gal{margin-top:4mm}.gal-t{font-size:9pt;font-weight:700;color:#66202F;margin-bottom:2mm}
+.feat{border:.5pt solid #ECD3D6;border-radius:2mm;padding:3.5mm 5mm}
+.gal{margin-top:4mm}.gal-t{font-size:9pt;font-weight:700;color:#81131D;margin-bottom:2mm}
 .gal-r{display:flex;gap:3mm}.gal-c{flex:none;min-width:0}
 .gal-p{height:60mm;border-radius:2mm;background-color:#f4f6f4;background-size:contain;background-position:center;background-repeat:no-repeat;border:.4pt solid #ECE3E6}
-.gal-n{font-size:8pt;margin-top:1.5mm;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gal-n b{color:#66202F}
-.prod{padding-top:5mm}.cover+.prod{margin-top:3mm;border-top:.6pt solid #E7D3D9}.prod+.prod{border-top:.6pt solid #E7D3D9;margin-top:5mm}
-.fl{font-size:9pt;font-weight:700;color:#66202F;margin-bottom:1.5mm}
+.gal-n{font-size:8pt;margin-top:1.5mm;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gal-n b{color:#81131D}
+.prod{padding-top:5mm}.cover+.prod{margin-top:3mm;border-top:.6pt solid #ECD3D6}.prod+.prod{border-top:.6pt solid #ECD3D6;margin-top:5mm}
+.fl{font-size:9pt;font-weight:700;color:#81131D;margin-bottom:1.5mm}
 .fx{font-size:10pt;line-height:1.75;color:#333;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
-.ft{background:#66202F;color:#fff;padding:2.6mm 15mm;font-size:7pt;display:flex;justify-content:space-between;opacity:.95}
-.co-logo{display:block;height:10mm;width:auto;margin-bottom:2.5mm}.hd2-logo{height:4.6mm;width:auto;vertical-align:middle;margin-right:2mm}`;
+.ft{background:#81131D;color:#fff;padding:2.6mm 15mm;font-size:7pt;display:flex;justify-content:space-between;opacity:.95}
+.co-logo{display:block;height:12mm;width:auto;margin-bottom:2.5mm}.hd2-logo{height:4.6mm;width:auto;vertical-align:middle;margin-right:2mm}`;
 
 // 제안서 PDF는 '내용 맞춤'으로 쪽을 나눈다:
 //  - 표지(받는 회사·우리 회사·직인·요약·합계) 다음에 제품을 이어서 배치, 제품 하나는 쪽을 넘겨 자르지 않음
@@ -4089,7 +4089,8 @@ function proposalParts(p) {
   const stamp = new URL('stamp_semockorea.png', location.href).href;
   const ci = (k, v) => v ? `<span>${k}</span>${esc(v)}<br>` : '';
   const logoW = new URL('logo_semokorea_white.png', location.href).href;   // 머리 띠(로고 색) 위에는 흰 로고
-  const head1 = `<div class="hd"><div><img class="co-logo" src="${logoW}" alt="${esc(C.company_name)}"><div class="cos">${esc(C.company_name)} 제품 제안서 · PRODUCT PROPOSAL</div><div class="com">사업자등록번호 ${esc(C.biz_no)} | 대표 ${esc(C.rep_name)} | ${esc(C.company_addr)}</div></div>
+  const logoFullW = new URL('logo_semokorea_full_white.png', location.href).href;   // 표지: '중국 무역의 중심' 문구 포함
+  const head1 = `<div class="hd"><div><img class="co-logo" src="${logoFullW}" alt="${esc(C.company_name)}"><div class="cos">${esc(C.company_name)} 제품 제안서 · PRODUCT PROPOSAL</div><div class="com">사업자등록번호 ${esc(C.biz_no)} | 대표 ${esc(C.rep_name)} | ${esc(C.company_addr)}</div></div>
       <div class="dt"><h1>제 안 서</h1><div class="dm">제안번호: ${esc(p.proposal_no)}<br>제 안 일: ${d(p.created_at)}<br>유효기간: ${d(p.valid_until)}<br>담 &nbsp;&nbsp;당: ${esc(C.rep_name)}</div></div></div>`;
   const head2 = `<div class="hd2"><b><img class="hd2-logo" src="${logoW}" alt="">제품 제안서</b><span>${esc(p.proposal_no)} · ${esc(client.name || '')} 귀중</span></div>`;
   const foot = `<div class="ft"><span>${esc(C.company_name)} · 사업자 ${esc(C.biz_no)} · 대표 ${esc(C.rep_name)} · Tel ${esc(C.company_phone)}</span><span class="pgno"></span></div>`;
@@ -4146,7 +4147,7 @@ async function renderProposalPages(p, onPage) {
     // 사진·직인을 먼저 받아 둔다 (배경 이미지는 doc.images에 안 잡힘)
     const urls = parts.products.join('').match(/url\('([^']+)'\)/g)?.map(u => u.slice(5, -2)) || [];
     const stampImg = new Image(); stampImg.src = new URL('stamp_semockorea.png', location.href).href;
-    await Promise.all([...urls, stampImg.src, new URL('logo_semokorea_white.png', location.href).href].map(u => new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = im.onerror = r; im.src = u; })));
+    await Promise.all([...urls, stampImg.src, new URL('logo_semokorea_white.png', location.href).href, new URL('logo_semokorea_full_white.png', location.href).href].map(u => new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = im.onerror = r; im.src = u; })));
 
     let bd = addPage(true);
     bd.appendChild(make(parts.cover));
@@ -4521,7 +4522,7 @@ async function printQuote(id) {   // PDF·이미지를 만들어 보내기 창�
       total_label: vatOn ? '합 계 금 액 (부가세 포함)' : `합 계 금 액 (${CUR[c].unit})`,
       final_label: vatOn ? '최종 합계 (VAT 포함)' : `최종 합계 (${CUR[c].unit})`,
       cur_unit: CUR[c].unit,
-      logo_white: new URL('logo_semokorea_white.png', location.href).href,
+      logo_white: new URL('logo_semokorea_full_white.png', location.href).href,
       supply_total: amt(q.total_amount),
       vat_row: vatOn ? `<div class="sum-row"><span>부가세 (10%)</span><span class="sum-val">${won(q.vat_amount)} 원</span></div>` : '',
       shipping_row: Number(q.shipping_fee) ? `<div class="sum-row"><span>배송비</span><span class="sum-val">${amt(q.shipping_fee)}</span></div>` : '',

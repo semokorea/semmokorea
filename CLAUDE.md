@@ -225,9 +225,9 @@ const SUPABASE_KEY = 'your-anon-key';
 - 견적서: 최대 10개 품목, VAT 10% 자동 계산, PDF + 직인 포함
 
 ### 회사 대표색 · 로고 (2026-12-01)
-- 대표색 = 로고 색 **#66202F**(와인). 앱은 CSS 변수 `--green`(이름만 예전 그대로) = #66202F, `--green-d` #4E1723, `--green-l` #F8F1F3, `--green-ll` #F2E4E8. '완료' 같은 상태 배지는 초록 그대로
-- 로고 파일: `frontend/logo_semokorea.png`(와인색, 투명 배경), `frontend/logo_semokorea_white.png`(흰색 — 와인 띠 위). 대표님이 보낸 작은 JPG(210×53)를 4배 키운 것 → 원본 고해상도 파일 받으면 교체
-- 견적서·제안서 PDF 머리 띠에 흰 로고, 앱 상단바·로그인에도 로고. 앱 아이콘·theme-color도 와인색
+- 대표색 = 로고 색 **#81131D**(와인 레드, 대표님이 보낸 로고 원본 PNG에서 추출). 앱은 CSS 변수 `--green`(이름만 예전 그대로) = #81131D, `--green-d` #5F0D15, `--green-l` #FBF1F2, `--green-ll` #F6E3E5. '완료' 같은 상태 배지는 초록 그대로
+- 로고 파일(투명 배경, 원본 536×414 PNG에서 잘라 3배 확대): `frontend/logo_semokorea(_white).png` = SEMO KOREA 글자만(상단바·제안서 2쪽 머리), `logo_semokorea_full(_white).png` = '중국 무역의 중심' 문구 포함(로그인·견적서/제안서 표지 머리), `logo_mark.png` = 큰 S 마크 → 앱 아이콘(와인 바탕 + 흰 마크)
+- 더 큰 원본(AI·SVG)을 받으면 같은 이름으로 교체
 
 ### 견적서 PDF 구성
 - 공급자: 세모코리아

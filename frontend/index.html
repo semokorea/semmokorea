@@ -1333,14 +1333,14 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <span id="qv-order" style="color:var(--text2)"></span>
       </div>
       <div id="qv-sync-msg" style="display:none;margin-top:10px;padding:10px 12px;background:#dbeafe;border-radius:8px;font-size:12px;color:#1d4ed8"></div>
-      <div id="qv-statement" style="display:none;margin-top:10px;padding:10px 12px;background:var(--green-l);border-radius:8px;font-size:12px;color:var(--green-d);border:1px solid var(--green)"></div>
+      <div id="qv-statement" style="display:none;margin-top:10px;padding:10px 12px;background:#FBEEF0;border-radius:8px;font-size:12px;color:#610d14;border:1px solid #81131D"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteQuote()">삭제</button>
       <button class="btn" onclick="closeModal('m-quote-view')">닫기</button>
       <button class="btn" onclick="closeModal('m-quote-view');openQuoteModal(currentQuoteId)">수정</button>
       <button class="btn btn-amber" id="qv-pdf-btn" onclick="printQuote(currentQuoteId)">PDF·이미지 보내기</button>
-      <button class="btn btn-green" id="qv-stmt-btn" onclick="onStatementClick()" style="display:none">거래명세서 발행</button>
+      <button class="btn" id="qv-stmt-btn" onclick="onStatementClick()" style="display:none;background:#81131D;color:#fff;border-color:#81131D">거래명세서 발행</button>
     </div>
   </div>
 </div>

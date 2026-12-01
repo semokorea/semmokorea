@@ -367,6 +367,14 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .ad-diag-h { font-size: 13px; font-weight: 700; } .ad-diag-h span { font-size: 11px; color: var(--text3); font-weight: 500; }
 .ad-diag-d { font-size: 11px; color: var(--text2); margin: 2px 0 6px; } .ad-none { font-size: 11px; color: var(--text3); padding: 4px 0; }
 @media (max-width: 640px) { .ad-kpis { grid-template-columns: repeat(2, 1fr); } }
+.ss-h { font-size: 12px; font-weight: 700; margin: 10px 0 2px; } .ss-h span { font-weight: 400; color: var(--text3); font-size: 11px; }
+.ss-chart { position: relative; }
+.ss-lbl { font-size: 10px; fill: var(--text2); text-anchor: middle; } .ss-lbl.peak { font-weight: 700; fill: var(--text); }
+.ss-note { font-size: 11px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+.ss-sum { font-size: 12px; margin: 2px 0 4px; line-height: 1.6; } .ss-sum b { color: var(--text); }
+.ss-tbl { min-width: 620px; font-size: 12px; } .ss-tbl tr.peak td:first-child { font-weight: 700; } .ss-tbl tr.dim td { color: var(--text3); }
+.ss-tag { font-size: 10px; padding: 0 5px; border-radius: 8px; margin-left: 4px; background: #eef1f5; color: var(--text2); font-weight: 600; }
+.ss-tag.peak { background: var(--green-l); color: #137a4b; }
 .dash-ywrap { overflow-x: auto; }
 
 /* 쿠팡 로켓 발주 카드 */
@@ -652,6 +660,15 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
           </div>
         </div>
         <div id="ads-body" style="padding:4px 12px 12px"></div>
+      </div>
+
+      <!-- 월별 추이 (성수기·비수기 파악) -->
+      <div class="card" id="season-card">
+        <div class="card-head" style="flex-wrap:wrap;gap:8px">
+          <span class="card-title">월별 추이 <span style="font-weight:400;color:var(--text3);font-size:11px">· 네이버 성수기·비수기</span></span>
+          <div id="season-years" style="display:flex;gap:4px"></div>
+        </div>
+        <div id="season-body" style="padding:4px 12px 12px"></div>
       </div>
     </div>
 
@@ -1757,6 +1774,7 @@ async function loadAll() {
   renderShop(shop); renderStock(stock); renderSales(sales); renderOem(oem);
   loadDash().catch(() => {});      // 메인 대시보드
   loadAds().catch(() => {});       // 네이버 광고
+  loadSeason().catch(() => {});    // 월별 추이 (성수기)
   loadRocket().catch(() => {});   // 쿠팡 로켓 발주 (따로 불러옴)
   loadSyncStatus();
   // 문의 미답변 뱃지 갱신 (가볍게 백그라운드로)
@@ -1940,6 +1958,105 @@ async function loadAds() {
     DATA.ads = body;
   } catch (e) { DATA.ads = { _error: e.message }; }
   if (curUser) renderAds(DATA.ads);
+}
+// ── 월별 추이: 실제 스토어 매출(성수기 판단) + 광고 전환율·클릭 — 그래프마다 값 하나(축 하나) ──
+let seasonYear = Number(kstDateStr(0).slice(0, 4));
+async function loadSeason() {
+  const yrs = document.getElementById('season-years');
+  if (yrs && !yrs.children.length) {
+    for (let y = 2025; y <= Number(kstDateStr(0).slice(0, 4)); y++)
+      yrs.insertAdjacentHTML('beforeend', `<button class="fpill${y === seasonYear ? ' on' : ''}" data-y="${y}" onclick="setSeasonYear(${y})">${y}</button>`);
+  }
+  try {
+    const res = await apiFetch('/data?type=ads_monthly&year=' + seasonYear);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.status);
+    DATA.season = body;
+  } catch (e) { DATA.season = { _error: e.message }; }
+  if (curUser) renderSeason(DATA.season);
+}
+function setSeasonYear(y) {
+  seasonYear = y;
+  document.querySelectorAll('#season-years .fpill').forEach(b => b.classList.toggle('on', Number(b.dataset.y) === y));
+  document.getElementById('season-body').innerHTML = emptyMsg('불러오는 중…');
+  loadSeason();
+}
+function renderSeason(d) {
+  const body = document.getElementById('season-body');
+  if (!body) return;
+  if (!d || d._error) { body.innerHTML = emptyMsg('불러오기 실패: ' + (d?._error || '')); return; }
+  const ms = d.months.map(m => ({ ...m, label: Number(m.month.slice(5)) + '월' }));
+  // 성수기·비수기: 다 끝난 달 중 매출 상위 3 / 하위 3 (주문이 있는 달만, 6개월 이상 있을 때)
+  const done = ms.filter(m => !m.partial && !m.future && m.orders > 0);
+  const bySales = done.slice().sort((a, b) => b.sales - a.sales);
+  const peak = new Set(done.length >= 6 ? bySales.slice(0, 3).map(m => m.month) : []);
+  const low = new Set(done.length >= 6 ? bySales.slice(-3).map(m => m.month) : []);
+  ms.forEach(m => { m.tag = peak.has(m.month) ? '성수기' : low.has(m.month) ? '비수기' : ''; });
+  if (!done.length && !ms.some(m => m.partial && m.orders)) { body.innerHTML = emptyMsg(`${d.year}년 네이버 주문 데이터가 없어요`); return; }
+  const names = set => ms.filter(m => set.has(m.month)).map(m => m.label).join('·');
+  const avg = done.length ? done.reduce((s, m) => s + m.sales, 0) / done.length : 0;
+  body.innerHTML =
+    (peak.size ? `<div class="ss-sum">성수기 <b>${names(peak)}</b> · 비수기 <b>${names(low)}</b> · 월평균 매출 <b>${dashMoney(avg)}</b> <span style="color:var(--text3);font-size:11px">(다 끝난 달 ${done.length}개월 기준)</span></div>` : '') +
+    `<div class="ss-h">네이버 스토어 매출 <span>· 결제금액, 취소·반품 제외 (성수기 판단 기준)</span></div><div class="ss-chart" id="ss-sales"></div>` +
+    `<div class="ss-h">광고 전환율 <span>· 전환 ÷ 클릭 (네이버 집계)</span></div><div class="ss-chart" id="ss-cvr"></div>` +
+    `<div class="ss-h">광고 클릭 <span>· 찾는 사람 수의 참고값 (입찰가·예산 영향도 있음)</span></div><div class="ss-chart" id="ss-clk"></div>` +
+    `<div class="dash-ywrap" style="margin-top:10px"><table class="tbl sum-tbl ss-tbl"><thead><tr><th>월</th><th class="num">주문</th><th class="num">매출</th><th class="num">노출</th><th class="num">클릭</th><th class="num">광고비</th><th class="num">전환</th><th class="num">전환율</th></tr></thead><tbody>` +
+    ms.filter(m => !m.future).map(m => `<tr class="${m.tag === '성수기' ? 'peak' : ''}${m.partial ? ' dim' : ''}"><td>${m.label}${m.tag ? `<span class="ss-tag${m.tag === '성수기' ? ' peak' : ''}">${m.tag}</span>` : ''}${m.partial ? ' <span style="font-size:10px">(진행 중)</span>' : ''}</td>` +
+      `<td class="num">${won(m.orders)}</td><td class="num">${won(m.sales)}</td><td class="num">${m.ad_days ? won(m.imp) : '-'}</td><td class="num">${m.ad_days ? won(m.clk) : '-'}</td>` +
+      `<td class="num">${m.ad_days ? won(m.cost) : '-'}</td><td class="num">${m.ad_days ? (+m.conv).toFixed(0) : '-'}</td><td class="num">${m.cvr != null ? pct(m.cvr) : '-'}</td></tr>`).join('') +
+    `</tbody></table></div>` +
+    `<div class="ss-note">· 성수기·비수기는 다 끝난 달 중 매출 상위·하위 3개월이에요. 이번 달은 진행 중이라 빼요.<br>` +
+    `· 광고 전환율은 네이버 광고가 센 값이라 장바구니 담기 등이 섞이고, 전환 추적 설정이 바뀐 달은 크게 달라질 수 있어요 — 성수기 판단은 매출로 하세요.` +
+    (d.first_ad_date && d.first_ad_date > `${d.year}-01-01` ? `<br>· 광고 데이터는 ${d.first_ad_date}부터 있어요.` : '') + `</div>`;
+  const show = ms.filter(m => !m.future);
+  seasonChart('ss-sales', show, m => m.sales, 'bar', m => `<div>매출<span>${won(m.sales)}원</span></div><div>주문<span>${won(m.orders)}건</span></div>`, dashMoney);
+  seasonChart('ss-cvr', show, m => m.partial ? null : m.cvr, 'line', m => `<div>전환율<span>${m.cvr != null ? pct(m.cvr) : '-'}</span></div><div>전환<span>${(+m.conv).toFixed(0)}</span></div><div>클릭<span>${won(m.clk)}</span></div>`, v => (v * 100).toFixed(v && v < 0.01 ? 1 : 0) + '%');
+  seasonChart('ss-clk', show, m => m.ad_days ? m.clk : null, 'bar', m => `<div>클릭<span>${won(m.clk)}</span></div><div>노출<span>${won(m.imp)}</span></div><div>광고비<span>${won(m.cost)}원</span></div>`, v => won(v), true);
+}
+// 월별 그래프 한 개: bar(막대, 성수기 강조) 또는 line(꺾은선). 축 하나, 마우스/터치 → 그 달 숫자
+function seasonChart(id, ms, val, kind, tipHtml, fmt, plain = false) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  const W = Math.max(300, box.clientWidth || 700), H = kind === 'bar' && !plain ? 150 : 120, L = 46, R = 6, T = 16, B = 20;
+  const vals = ms.map(val), max = Math.max(1e-9, ...vals.filter(v => v != null));
+  const raw = max / 3, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw), top = Math.ceil(max / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const cw = (W - L - R) / ms.length, bw = Math.max(6, Math.min(28, cw * 0.6));
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 그래프">`;
+  for (let g = 0; g <= top + 1e-9; g += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" class="dc-grid${g === 0 ? ' base' : ''}"/><text x="${L - 6}" y="${y(g) + 3.5}" class="dc-ytick">${g ? fmt(g) : '0'}</text>`;
+  const cx = i => L + cw * i + cw / 2;
+  if (kind === 'bar') {
+    ms.forEach((m, i) => {
+      const v = vals[i]; if (v == null) return;
+      const bx = cx(i) - bw / 2, h = Math.max(0, y(0) - y(v)), r = Math.min(4, h, bw / 2), yt = y(0) - h;
+      const op = plain || m.tag === '성수기' ? 1 : m.partial ? 0.25 : 0.45;
+      if (h > 0) svg += `<path fill="var(--s-naver)" fill-opacity="${op}" d="M${bx},${y(0)} V${yt + r} Q${bx},${yt} ${bx + r},${yt} H${bx + bw - r} Q${bx + bw},${yt} ${bx + bw},${yt + r} V${y(0)} Z"/>`;
+      if (!plain && m.tag) svg += `<text x="${cx(i)}" y="${yt - 4}" class="ss-lbl${m.tag === '성수기' ? ' peak' : ''}">${m.tag}</text>`;
+    });
+  } else {
+    let dpath = '';
+    ms.forEach((m, i) => { const v = vals[i]; if (v == null) { dpath += ' '; return; } dpath += (dpath && !dpath.endsWith(' ') ? ' L' : ' M') + `${cx(i)},${y(v)}`; });
+    svg += `<path d="${dpath.trim()}" fill="none" stroke="var(--s-naver)" stroke-width="2" stroke-linejoin="round"/>`;
+    ms.forEach((m, i) => { const v = vals[i]; if (v != null) svg += `<circle cx="${cx(i)}" cy="${y(v)}" r="4" fill="var(--s-naver)" stroke="var(--white)" stroke-width="2"/>`; });
+  }
+  ms.forEach((m, i) => {
+    svg += `<text x="${cx(i)}" y="${H - 5}" class="dc-xtick">${m.label}</text>`;
+    svg += `<rect x="${L + cw * i}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent" class="dc-hit" data-i="${i}"/>`;
+  });
+  box.innerHTML = svg + '</svg><div class="dc-tip"></div>';
+  const tip = box.querySelector('.dc-tip');
+  box.querySelectorAll('.dc-hit').forEach(el => {
+    const m = ms[Number(el.dataset.i)];
+    const showTip = e => {
+      tip.innerHTML = `<b>${m.month}${m.tag ? ' · ' + m.tag : ''}${m.partial ? ' (진행 중)' : ''}</b>` + tipHtml(m);
+      tip.style.display = 'block';
+      const rect = box.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), rect.width - tip.offsetWidth) + 'px'; tip.style.top = '0px';
+    };
+    el.addEventListener('mousemove', showTip); el.addEventListener('touchstart', showTip, { passive: true });
+    el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  });
 }
 function setAdsDays(d) {
   adsDays = d;

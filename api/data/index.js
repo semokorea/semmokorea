@@ -1,5 +1,5 @@
 // api/data/index.js
-// GET  /api/data?type=shop|stock|sales|oem|qna|rocket|dashboard|ads — 어드민 화면용 조회 API
+// GET  /api/data?type=shop|stock|sales|oem|qna|rocket|dashboard|ads|ads_monthly — 어드민 화면용 조회 API
 // POST /api/data (action=collect_qna|answer_qna|rocket_po_save|ads_sync) — Q&A 수집/답변, 로켓 발주서 저장, 네이버 광고 수집 (Vercel 함수 개수 제한 때문에 여기에 묶음)
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
@@ -583,7 +583,43 @@ async function getAds({ days } = {}) {
   };
 }
 
-const HANDLERS = { shop: getShop, stock: getStock, sales: getSales, oem: getOem, qna: getQna, rocket: getRocket, dashboard: getDashboard, ads: getAds };
+// ── 월별 추이 (성수기 파악용): 한 해의 네이버 광고(캠페인 합계) + 실제 네이버 스토어 매출을 월별로 ──
+// GET /api/data?type=ads_monthly&year=2026 — 매출은 결제금액(취소·반품 제외, VAT 포함), 월은 KST 주문일 기준
+async function getAdsMonthly({ year } = {}) {
+  const thisYear = Number(kstDate().slice(0, 4));
+  const y = Math.max(2020, Math.min(thisYear, parseInt(year, 10) || thisYear));
+  const from = `${y}-01-01`, to = `${y + 1}-01-01`;
+  const [stats, orders, first] = await Promise.all([
+    fetchAll(() => supabase.from('ad_stats_daily').select('stat_date, imp_cnt, clk_cnt, cost, conv_cnt')
+      .eq('entity_type', 'campaign').gte('stat_date', from).lt('stat_date', to).order('stat_date').order('entity_id')),
+    fetchAll(() => supabase.from('orders').select('id, total_amount, status, order_dt, channels!inner ( code )')
+      .eq('channels.code', 'naver').gte('order_dt', from).lt('order_dt', to).order('id')),
+    supabase.from('ad_stats_daily').select('stat_date').eq('entity_type', 'campaign').order('stat_date').limit(1)
+  ]);
+  [stats, orders, first].forEach(r => check(r.error));
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: `${y}-${String(i + 1).padStart(2, '0')}`,
+    imp: 0, clk: 0, cost: 0, conv: 0, orders: 0, sales: 0, ad_days: new Set() }));
+  for (const s of stats.data || []) {
+    const m = months[Number(String(s.stat_date).slice(5, 7)) - 1];
+    m.imp += +s.imp_cnt; m.clk += +s.clk_cnt; m.cost += +s.cost; m.conv += +s.conv_cnt; m.ad_days.add(String(s.stat_date).slice(0, 10));
+  }
+  for (const o of orders.data || []) {
+    if (['cancelled', 'returned'].includes(o.status)) continue;
+    const m = months[Number(String(o.order_dt).slice(5, 7)) - 1];
+    m.orders++; m.sales += Number(o.total_amount || 0);
+  }
+  const today = kstDate();
+  return {
+    year: y,
+    first_ad_date: first.data?.[0]?.stat_date || null,   // 광고 데이터가 시작된 날 (그 전 달은 비어 있음)
+    today,
+    months: months.map(m => ({ month: m.month, imp: m.imp, clk: m.clk, cost: m.cost, conv: m.conv,
+      cvr: m.clk ? m.conv / m.clk : null, ctr: m.imp ? m.clk / m.imp : null, orders: m.orders, sales: m.sales,
+      ad_days: m.ad_days.size, partial: m.month === today.slice(0, 7), future: m.month > today.slice(0, 7) }))
+  };
+}
+
+const HANDLERS = { shop: getShop, stock: getStock, sales: getSales, oem: getOem, qna: getQna, rocket: getRocket, dashboard: getDashboard, ads: getAds, ads_monthly: getAdsMonthly };
 
 // ── POST 액션: Q&A 수집 / 답변 등록 ──
 async function postAction(req, payload) {

@@ -516,6 +516,21 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
 .pp-sheet { max-width: 680px; }
+.sd-prev { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+.sd-prev img { height: 190px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.sd-lbl { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+.sd-fmt { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; }
+.sd-fmt button { padding: 10px; font-size: 14px; font-weight: 700; font-family: inherit; border: none; background: var(--white); color: var(--text2); cursor: pointer; }
+.sd-fmt button + button { border-left: 1.5px solid var(--border); }
+.sd-fmt button.on { background: var(--green); color: #fff; }
+.sd-desc { font-size: 11.5px; color: var(--text2); margin: 6px 2px 12px; }
+.sd-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.sd-app { padding: 12px 6px; border-radius: 12px; border: none; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sd-app b { font-size: 15px; } .sd-app span { font-size: 11px; opacity: .85; }
+.sd-kakao { background: #FEE500; color: #191919; }
+.sd-wechat { background: #07C160; color: #fff; }
+.sd-save { background: #eef1f5; color: var(--text); }
+.sd-hint { font-size: 11.5px; color: var(--text2); line-height: 1.6; margin-top: 12px; background: #f7f8fa; border-radius: 8px; padding: 8px 10px; }
 .pp-items-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: 13px; }
 .pp-items-h b { color: var(--green); } .pp-hint { font-size: 11px; color: var(--text3); }
 .pp-add-top { flex: none; border-color: var(--green); color: var(--green); font-weight: 700; }
@@ -1266,7 +1281,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('m-quote')">취소</button>
       <button class="btn qt-save" onclick="saveQuote(false)">임시저장</button>
-      <button class="btn btn-amber qt-save" onclick="saveQuote(true)">저장 후 PDF</button>
+      <button class="btn btn-amber qt-save" onclick="saveQuote(true)">저장 후 보내기</button>
     </div>
   </div>
 </div>
@@ -1305,8 +1320,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteQuote()">삭제</button>
       <button class="btn" onclick="closeModal('m-quote-view')">닫기</button>
       <button class="btn" onclick="closeModal('m-quote-view');openQuoteModal(currentQuoteId)">수정</button>
-      <button class="btn" id="qv-img-btn" onclick="printQuote(currentQuoteId, 'image')">이미지</button>
-      <button class="btn btn-amber" id="qv-pdf-btn" onclick="printQuote(currentQuoteId)">PDF</button>
+      <button class="btn btn-amber" id="qv-pdf-btn" onclick="printQuote(currentQuoteId)">PDF·이미지 보내기</button>
     </div>
   </div>
 </div>
@@ -1336,7 +1350,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('m-proposal')">취소</button>
       <button class="btn pp-save" onclick="saveProposal(false)">저장</button>
-      <button class="btn btn-amber pp-save" onclick="saveProposal(true)">저장 후 PDF</button>
+      <button class="btn btn-amber pp-save" onclick="saveProposal(true)">저장 후 보내기</button>
     </div>
   </div>
 </div>
@@ -1354,25 +1368,33 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-footer pv-footer">
       <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteProposal()">삭제</button>
       <button class="btn" onclick="closeModal('m-proposal-view');openProposalModal(currentProposalId)">수정</button>
-      <button class="btn" id="pv-pdf-btn" onclick="printProposal(currentProposalId)">PDF</button>
+      <button class="btn btn-amber" id="pv-pdf-btn" onclick="printProposal(currentProposalId)">PDF·이미지 보내기</button>
       <button class="btn btn-green" id="pv-adopt-btn" onclick="adoptProposal()">채택 → 견적서</button>
     </div>
   </div>
 </div>
 
-<!-- 견적서 이미지 저장 -->
-<div class="modal-back" id="m-quote-img" onclick="if(event.target===this)closeModal('m-quote-img')">
+<!-- 보내기: 견적서·제안서를 PDF/이미지로 카카오톡·위챗 공유 또는 저장 -->
+<div class="modal-back" id="m-send" onclick="if(event.target===this)closeModal('m-send')">
   <div class="modal-sheet modal-pc">
     <div class="modal-drag"></div>
     <div class="modal-inner">
-      <div class="modal-title">견적서 이미지</div>
-      <img id="qi-img" alt="견적서 이미지" style="display:block;width:100%;max-height:60vh;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fff">
-      <div id="qi-hint" style="margin-top:10px;font-size:12px;color:var(--text2);line-height:1.6"></div>
+      <div class="modal-title" id="sd-title">보내기</div>
+      <div class="sd-prev" id="sd-prev"></div>
+      <div class="sd-lbl">보낼 형식</div>
+      <div class="sd-fmt" id="sd-fmt">
+        <button type="button" data-f="image" onclick="setSendFmt('image')">이미지 <span id="sd-ni"></span></button>
+        <button type="button" data-f="pdf" onclick="setSendFmt('pdf')">PDF 파일</button>
+      </div>
+      <div class="sd-desc" id="sd-desc"></div>
+      <div class="sd-btns">
+        <button type="button" class="sd-app sd-kakao" onclick="shareSend('카카오톡')"><b>카카오톡</b><span>으로 보내기</span></button>
+        <button type="button" class="sd-app sd-wechat" onclick="shareSend('위챗')"><b>위챗</b><span>으로 보내기</span></button>
+        <button type="button" class="sd-app sd-save" onclick="saveSend()"><b>저장</b><span id="sd-save-sub">사진첩·파일</span></button>
+      </div>
+      <div class="sd-hint" id="sd-hint"></div>
     </div>
-    <div class="modal-footer">
-      <button class="btn" onclick="closeModal('m-quote-img')">닫기</button>
-      <button class="btn btn-amber" id="qi-save" onclick="saveQuoteImage()">사진첩에 저장</button>
-    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('m-send')">닫기</button></div>
   </div>
 </div>
 
@@ -3528,7 +3550,7 @@ function openQuoteModal(id) {
   document.getElementById('qt-title').textContent = q ? `견적서 수정 — ${q.quote_no}` : '견적서 작성';
   const [btnSave, btnPdf] = document.querySelectorAll('.qt-save');
   btnSave.textContent = q ? '수정 저장' : '임시저장';
-  btnPdf.textContent = '저장 후 PDF';
+  btnPdf.textContent = '저장 후 보내기';
 
   if (q) {
     const items = (q.oem_quotation_items || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -3611,7 +3633,7 @@ async function saveQuote(thenPdf) {
     switchMain('oem'); oemTab('quote');
     if (r.warning) alert(r.warning);
     if (r.orderNote) alert('견적서를 수정했습니다.\n' + r.orderNote);
-    if (thenPdf) openQuote(r.id);
+    if (thenPdf) { openQuote(r.id); printQuote(r.id); }
   } catch (e) {
     err.textContent = '서버에 연결할 수 없습니다.';
   } finally {
@@ -4068,26 +4090,28 @@ async function printProposal(id) {
   const viewOpen = document.getElementById('m-proposal-view').classList.contains('open');
   if (!viewOpen) openProposal(id);
   btn.disabled = true; btn.textContent = '만드는 중…';
-  msg.style.display = 'block'; msg.textContent = 'PDF를 만드는 중입니다… (사진이 많으면 몇 초 걸려요)';
+  msg.style.display = 'block'; msg.textContent = 'PDF와 이미지를 만드는 중입니다… (사진이 많으면 몇 초 걸려요)';
   try {
     await Promise.all([
       loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
       loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
     ]);
+    const base = `${p.proposal_no}_${p.oem_clients?.name || '제안서'}_제안서`.replace(/[\\/:*?"<>|]/g, '_');
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-    await renderProposalPages(p, (canvas, i, n) => {
+    const images = [];
+    await renderProposalPages(p, async (canvas, i, n) => {
       if (i > 0) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 210, 297);
-      msg.textContent = `PDF를 만드는 중입니다… ${i + 1} / ${n}쪽`;
+      images.push(await canvasJpg(canvas, `${base}_${i + 1}.jpg`));
+      msg.textContent = `PDF와 이미지를 만드는 중입니다… ${i + 1} / ${n}쪽`;
     });
-    const fileName = `${p.proposal_no}_${p.oem_clients?.name || '제안서'}_제안서.pdf`.replace(/[\\/:*?"<>|]/g, '_');
-    await saveBlob(pdf.output('blob'), fileName);
-    msg.textContent = `PDF 저장 완료: ${fileName}`;
+    msg.style.display = 'none';
+    openSendSheet({ title: `제안서 ${p.proposal_no} 보내기`, pdf: new File([pdf.output('blob')], base + '.pdf', { type: 'application/pdf' }), images });
   } catch (e) {
     msg.style.display = 'none';
-    alert('PDF 생성 실패: ' + e.message);
+    alert('PDF·이미지 생성 실패: ' + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = 'PDF';
+    btn.disabled = false; btn.textContent = 'PDF·이미지 보내기';
   }
 }
 
@@ -4291,32 +4315,58 @@ async function saveBlob(blob, fileName, noShare = false) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-// 견적서 이미지 → 사진첩 저장 창
-let quoteImgFile = null;
-function showQuoteImage(blob, fileName) {
-  quoteImgFile = new File([blob], fileName, { type: 'image/jpeg' });
-  const img = document.getElementById('qi-img');
-  if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
-  img.dataset.url = URL.createObjectURL(blob);
-  img.src = img.dataset.url;
-  const mobileShare = !!(navigator.canShare && navigator.canShare({ files: [quoteImgFile] }));
-  document.getElementById('qi-save').textContent = mobileShare ? '사진첩에 저장' : '이미지 다운로드';
-  document.getElementById('qi-hint').innerHTML = mobileShare
-    ? '<b>사진첩에 저장</b>을 누른 뒤 아이폰은 <b>이미지 저장</b>, 안드로이드는 <b>갤러리/포토</b>를 선택하세요.<br>또는 위 이미지를 <b>길게 눌러</b> 저장할 수 있습니다.'
-    : 'JPG 파일로 다운로드됩니다.';
-  openModal('m-quote-img');
+// ── 보내기 창: 만들어 둔 PDF·이미지를 카카오톡·위챗(휴대폰 공유 창) 또는 저장으로 ──
+// 휴대폰은 공유 창을 '버튼을 누른 그 순간'에만 열 수 있어서, 파일은 미리 다 만들어 두고 이 창에서 고르게 한다.
+// 카카오톡·위챗을 웹에서 바로 여는 방법은 없어서(앱 등록 필요) 두 버튼 모두 휴대폰 공유 창을 연다 → 목록에서 해당 앱 선택
+let sendFiles = null, sendFmt = 'image';
+const canShareFiles = files => !!(navigator.canShare && navigator.share && navigator.canShare({ files }));
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+function openSendSheet({ title, pdf, images }) {
+  sendFiles = { title, pdf, images };
+  document.getElementById('sd-title').textContent = title;
+  document.querySelectorAll('#sd-prev img').forEach(im => URL.revokeObjectURL(im.src));
+  document.getElementById('sd-prev').innerHTML = images.map((f, i) => `<img src="${URL.createObjectURL(f)}" alt="${i + 1}쪽">`).join('');
+  document.getElementById('sd-ni').textContent = `(${images.length}장)`;
+  setSendFmt(sendFmt);
+  openModal('m-send');
 }
-async function saveQuoteImage() {
-  if (!quoteImgFile) return;
-  // 공유 시트는 버튼 탭 직후에 바로 불러야 해서, 이미지는 미리 만들어 둔다
-  if (navigator.canShare && navigator.canShare({ files: [quoteImgFile] })) {
-    try { await navigator.share({ files: [quoteImgFile] }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+function setSendFmt(f) {
+  sendFmt = f;
+  document.querySelectorAll('#sd-fmt button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  const n = sendFiles?.images.length || 0;
+  document.getElementById('sd-desc').textContent = f === 'image'
+    ? `JPG 사진 ${n}장 — 채팅창에서 바로 보여서 휴대폰으로 보기 편해요`
+    : 'PDF 파일 1개 — 인쇄하거나 보관하기 좋아요 (받는 쪽에서 파일을 눌러 열어요)';
+  document.getElementById('sd-save-sub').textContent = f === 'image' ? (isTouch() ? '사진첩에 저장' : '이미지 다운로드') : 'PDF 다운로드';
+  const can = sendFiles && canShareFiles(f === 'pdf' ? [sendFiles.pdf] : sendFiles.images);
+  document.getElementById('sd-hint').innerHTML = can
+    ? '카카오톡·위챗을 누르면 <b>휴대폰 공유 창</b>이 열려요. 목록에서 <b>카카오톡</b>(또는 <b>WeChat</b>)을 고른 뒤 받을 사람을 선택하세요. 안 보이면 목록 끝의 <b>더보기</b>에 있어요.'
+    : '이 기기(PC)에서는 공유 창을 열 수 없어서 <b>파일로 저장</b>돼요. 저장된 파일을 <b>카카오톡 PC·위챗 PC</b> 채팅창에 끌어다 놓으면 보내져요.';
+}
+async function shareSend(app) {
+  if (!sendFiles) return;
+  const files = sendFmt === 'pdf' ? [sendFiles.pdf] : sendFiles.images;
+  if (canShareFiles(files)) {
+    try { await navigator.share({ files }); return; }      // 글(text)을 같이 넣으면 일부 앱이 파일을 빼고 보내서 파일만
+    catch (e) { if (e.name === 'AbortError') return; alert(`${app} 공유를 열지 못했어요: ${e.message}\n파일로 저장할게요.`); }
   }
-  await saveBlob(quoteImgFile, quoteImgFile.name, true);
+  await downloadSend(files);
+  alert(`파일로 저장했어요. ${app} PC 채팅창에 저장된 파일을 끌어다 놓으면 보내져요.`);
 }
+async function saveSend() {
+  if (!sendFiles) return;
+  const files = sendFmt === 'pdf' ? [sendFiles.pdf] : sendFiles.images;
+  if (sendFmt === 'image' && isTouch() && canShareFiles(files)) {   // 휴대폰 사진첩 저장은 공유 창의 '이미지 저장'으로
+    try { await navigator.share({ files }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  await downloadSend(files);
+}
+async function downloadSend(files) {
+  for (const f of files) { await saveBlob(f, f.name, true); await new Promise(r => setTimeout(r, 400)); }   // 여러 장은 조금씩 띄워서 받기
+}
+const canvasJpg = (canvas, name) => new Promise(r => canvas.toBlob(b => r(new File([b], name, { type: 'image/jpeg' })), 'image/jpeg', 0.9));
 
-async function printQuote(id, kind = 'pdf') {
+async function printQuote(id) {   // PDF·이미지를 만들어 보내기 창을 연다
   const q = (DATA.oem?.quotes || []).find(x => x.id === id);
   if (!q) return;
   try {
@@ -4356,28 +4406,22 @@ async function printQuote(id, kind = 'pdf') {
     // 화면 폭과 상관없이 A4(794×1123px)로 렌더 → 캔버스 → PDF 파일로 바로 다운로드 (인쇄 창 없음, 모바일 포함)
     // 웹 글꼴(구글 폰트)은 넣지 않는다: PDF로 찍는 순간 글꼴이 덜 받아져 있으면 띄어쓰기가 사라짐 → 기기에 있는 한글 글꼴 사용
     const baseName = `${q.quote_no}_${client.name || '견적서'}`.replace(/[\\/:*?"<>|]/g, '_');
-    const fileName = baseName + (kind === 'image' ? '.jpg' : '.pdf');
-    const btn = document.getElementById(kind === 'image' ? 'qv-img-btn' : 'qv-pdf-btn');
+    const btn = document.getElementById('qv-pdf-btn');
     const btnLabel = btn ? btn.textContent : '';
     const msg = document.getElementById('m-pdf-msg');
     if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
-    msg.textContent = (kind === 'image' ? '이미지를' : 'PDF 파일을') + ' 만드는 중입니다…'; msg.style.display = 'block';
+    msg.textContent = 'PDF와 이미지를 만드는 중입니다…'; msg.style.display = 'block';
     try {
       await Promise.all([
         loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
         loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
       ]);
       const canvas = await renderQuoteCanvas(html);
-      if (kind === 'image') {
-        const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
-        msg.style.display = 'none';
-        showQuoteImage(blob, fileName);
-        return;
-      }
+      const img = await canvasJpg(canvas, baseName + '.jpg');
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
-      await saveBlob(pdf.output('blob'), fileName);
-      msg.textContent = `PDF 저장 완료: ${fileName}`;
+      msg.style.display = 'none';
+      openSendSheet({ title: `견적서 ${q.quote_no} 보내기`, pdf: new File([pdf.output('blob')], baseName + '.pdf', { type: 'application/pdf' }), images: [img] });
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
     }

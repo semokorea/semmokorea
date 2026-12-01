@@ -516,6 +516,11 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
 .pp-sheet { max-width: 680px; }
+.pp-items-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: 13px; }
+.pp-items-h b { color: var(--green); } .pp-hint { font-size: 11px; color: var(--text3); }
+.pp-add-top { flex: none; border-color: var(--green); color: var(--green); font-weight: 700; }
+.pp-add { width: 100%; padding: 12px; margin: 2px 0 12px; border: 1.5px solid var(--green); border-radius: 10px; background: var(--green-l); color: var(--green); font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.pp-add span { display: block; font-size: 11px; font-weight: 500; opacity: .8; margin-top: 2px; }
 .pp-prod { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px 4px; margin-bottom: 10px; background: #fcfdfc; }
 .pp-prod-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--green); }
 .pp-x { background: none; border: none; color: var(--red); font-size: 12px; cursor: pointer; font-family: inherit; }
@@ -1317,8 +1322,9 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="form-field"><label>유효기간</label><input type="date" id="pp-valid"></div>
       </div>
       <div class="form-field"><label>제안서 제목 (선택)</label><input id="pp-name" maxlength="200" placeholder="예: 차량용 루프박스 신제품 제안"></div>
+      <div class="pp-items-h"><div><b>품목</b> <span id="pp-ic">0</span>/5 <span class="pp-hint">· 품목마다 단가·수량·특징·사진을 따로 넣어요</span></div><button type="button" class="btn btn-sm pp-add-top" onclick="ppAddProduct(undefined, true)">+ 품목 추가</button></div>
       <div id="pp-items"></div>
-      <button class="add-item-btn" id="pp-add-btn" onclick="ppAddProduct()">+ 제품 추가 (<span id="pp-ic">0</span>/5)</button>
+      <button type="button" class="pp-add" id="pp-add-btn" onclick="ppAddProduct(undefined, true)">＋ 품목 추가 <span>(품목별 사진도 따로 올릴 수 있어요)</span></button>
       <div class="quote-sum">
         <div class="qsum-row"><span>공급가액</span><span id="pp-supply">0원</span></div>
         <div class="qsum-row"><span>부가세 10%</span><span id="pp-vat">0원</span></div>
@@ -3655,22 +3661,22 @@ function openProposalModal(id) {
   ppCalc();
   openModal('m-proposal');
 }
-function ppAddProduct(it = {}) {
+function ppAddProduct(it = {}, focus = false) {
   const n = document.querySelectorAll('#pp-items .pp-prod').length;
-  if (n >= PP_MAX_PRODUCTS) { alert(`제품은 최대 ${PP_MAX_PRODUCTS}개까지 넣을 수 있어요.`); return; }
+  if (n >= PP_MAX_PRODUCTS) { alert(`품목은 최대 ${PP_MAX_PRODUCTS}개까지 넣을 수 있어요.`); return; }
   const key = 'k' + (++ppKeySeq);
   ppPhotos[key] = (it.photos || []).slice(0, PP_MAX_PHOTOS);
   const div = document.createElement('div');
   div.className = 'pp-prod'; div.id = 'ppp-' + key;
-  div.innerHTML = `<div class="pp-prod-h"><b>제품 <span class="pp-n"></span></b><button type="button" class="pp-x" onclick="ppDelProduct('${key}')">삭제</button></div>
-    <div class="form-field"><label>제품명 *</label><input class="pp-pname" maxlength="200" placeholder="예: 타이탄엑스 루프박스 TX-480"></div>
+  div.innerHTML = `<div class="pp-prod-h"><b>품목 <span class="pp-n"></span></b><button type="button" class="pp-x" onclick="ppDelProduct('${key}')">삭제</button></div>
+    <div class="form-field"><label>품목명 (제품명) *</label><input class="pp-pname" maxlength="200" placeholder="예: 타이탄엑스 루프박스 TX-480"></div>
     <div class="pp-grid3">
       <div class="form-field"><label>단가 (원, VAT 별도) *</label><input class="pp-price" type="number" inputmode="numeric" min="0" placeholder="0" oninput="ppCalc()"></div>
       <div class="form-field"><label>수량 *</label><input class="pp-qty" type="number" inputmode="numeric" min="1" placeholder="0" oninput="ppCalc()"></div>
       <div class="form-field"><label>금액</label><div class="pp-amt">0원</div></div>
     </div>
     <div class="form-field"><label>제품 특징</label><textarea class="pp-feat" rows="8" maxlength="3000" placeholder="소재·크기·무게, 장점, 다른 제품과 다른 점, 인증, 포장·납기 등을 자유롭게 적어 주세요" oninput="ppFeatCount(this)"></textarea><div class="pp-cnt">0 / 3,000자</div></div>
-    <div class="form-field"><label>제품 사진 <span style="font-weight:400;color:var(--text3)">· 3~4장 권장, 최대 ${PP_MAX_PHOTOS}장 · 첫 장이 대표 사진</span></label><div class="pp-photos" id="pph-${key}"></div></div>`;
+    <div class="form-field"><label>이 품목 사진 <span style="font-weight:400;color:var(--text3)">· 3~4장 권장, 최대 ${PP_MAX_PHOTOS}장 · 첫 장이 대표 사진</span></label><div class="pp-photos" id="pph-${key}"></div></div>`;
   document.getElementById('pp-items').appendChild(div);
   div.querySelector('.pp-pname').value = it.product_name || '';
   div.querySelector('.pp-price').value = it.unit_price ?? '';
@@ -3679,10 +3685,11 @@ function ppAddProduct(it = {}) {
   ppFeatCount(div.querySelector('.pp-feat'));
   ppRenderPhotos(key);
   ppSync();
+  if (focus) { div.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => div.querySelector('.pp-pname').focus({ preventScroll: true }), 350); }
 }
 function ppDelProduct(key) {
-  if (document.querySelectorAll('#pp-items .pp-prod').length <= 1) { alert('제품은 최소 1개 필요해요.'); return; }
-  if (!confirm('이 제품을 제안서에서 뺄까요?')) return;
+  if (document.querySelectorAll('#pp-items .pp-prod').length <= 1) { alert('품목은 최소 1개 필요해요.'); return; }
+  if (!confirm('이 품목을 제안서에서 뺄까요? (올린 사진도 빠져요)')) return;
   document.getElementById('ppp-' + key)?.remove();
   delete ppPhotos[key];
   ppSync();
@@ -3691,7 +3698,7 @@ function ppSync() {
   const prods = document.querySelectorAll('#pp-items .pp-prod');
   prods.forEach((el, i) => el.querySelector('.pp-n').textContent = i + 1);
   document.getElementById('pp-ic').textContent = prods.length;
-  document.getElementById('pp-add-btn').style.display = prods.length >= PP_MAX_PRODUCTS ? 'none' : 'block';
+  document.querySelectorAll('#pp-add-btn, .pp-add-top').forEach(b => { b.style.display = prods.length >= PP_MAX_PRODUCTS ? 'none' : ''; });
   ppCalc();
 }
 function ppFeatCount(t) { t.parentElement.querySelector('.pp-cnt').textContent = `${t.value.length.toLocaleString()} / 3,000자`; }
@@ -3782,9 +3789,9 @@ async function saveProposal(thenPdf) {
   };
   if (!body.client_id) { err.textContent = '받는 회사(거래처)를 선택하세요. 없으면 거래처 탭에서 먼저 등록하세요.'; return; }
   const bad = items.find(i => !i.product_name || i.quantity < 1);
-  if (bad) { err.textContent = bad.product_name ? `"${bad.product_name}" 수량을 1 이상 입력하세요.` : '제품명이 비어 있는 제품이 있습니다.'; return; }
+  if (bad) { err.textContent = bad.product_name ? `"${bad.product_name}" 수량을 1 이상 입력하세요.` : '품목명이 비어 있는 품목이 있습니다.'; return; }
   const few = items.filter(i => i.photos.length < 3).map(i => i.product_name);
-  if (few.length && !confirm(`사진이 3장보다 적은 제품이 있어요:\n${few.join('\n')}\n\n그래도 저장할까요?`)) return;
+  if (few.length && !confirm(`사진이 3장보다 적은 품목이 있어요:\n${few.join('\n')}\n\n그래도 저장할까요?`)) return;
   err.textContent = '';
   document.querySelectorAll('.pp-save').forEach(b => b.disabled = true);
   try {

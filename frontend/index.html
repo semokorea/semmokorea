@@ -516,6 +516,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
 .pp-sheet { max-width: 680px; }
+.pp-cur-note { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.cur-tag { font-size: 10px; font-weight: 700; color: #1d4ed8; background: #dbeafe; border-radius: 6px; padding: 0 5px; margin-left: 3px; vertical-align: 1px; }
 .ad-desc { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
 .ad-row { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
 .ad-name { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .ad-name b { color: var(--green); }
@@ -1273,6 +1275,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="form-field"><label>거래처 *</label><select class="client-select" id="qt-client"></select></div>
         <div class="form-field"><label>유효기간</label><input type="date" id="qt-valid"></div>
       </div>
+      <div class="form-field"><label>통화</label><select id="qt-cur" onchange="qtCurChange()"></select><div class="pp-cur-note" id="qt-cur-note"></div></div>
       <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px">품목 (최대 10개)</div>
       <table class="item-tbl">
         <thead><tr><th style="width:24px">No.</th><th>품목명 / 규격</th><th style="width:66px;text-align:right">수량</th><th style="width:92px;text-align:right">단가</th><th style="width:80px;text-align:right">금액</th><th style="width:24px"></th></tr></thead>
@@ -1280,10 +1283,10 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       </table>
       <button class="add-item-btn" id="m-add-btn" onclick="itemAdd('m')">+ 품목 추가 (<span id="m-ic">0</span>/10)</button>
       <div class="quote-sum" id="m-qsum">
-        <div class="qsum-row"><span>배송비</span><input type="number" id="m-ship" placeholder="0" oninput="mCalc()" style="width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;text-align:right"></div>
+        <div class="qsum-row"><span>배송비</span><input type="number" id="m-ship" placeholder="0" inputmode="decimal" oninput="mCalc()" style="width:90px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px;text-align:right"></div>
         <div class="qsum-row"><span>공급가액</span><span id="m-supply">0원</span></div>
-        <div class="qsum-row"><span>부가세 10%</span><span id="m-vat">0원</span></div>
-        <div class="qsum-total"><span>합계 (VAT포함)</span><span id="m-total">0원</span></div>
+        <div class="qsum-row" id="m-vat-row"><span>부가세 10%</span><span id="m-vat">0원</span></div>
+        <div class="qsum-total"><span id="m-total-lbl">합계 (VAT포함)</span><span id="m-total">0원</span></div>
       </div>
       <div class="form-field" style="margin-top:10px"><label>특이사항</label><textarea id="qt-notes" rows="2" placeholder="납품 조건 등"></textarea></div>
       <div id="qt-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
@@ -1310,7 +1313,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div style="background:var(--green-l);padding:10px;border-radius:8px;font-size:12px"><div style="font-weight:700;color:var(--green);font-size:11px;margin-bottom:4px">수신</div><div style="font-weight:700" id="qv-client"></div><div style="color:var(--text2);font-size:11px;margin-top:2px" id="qv-addr"></div></div>
         <div style="background:var(--green-l);padding:10px;border-radius:8px;font-size:12px"><div style="font-weight:700;color:var(--green);font-size:11px;margin-bottom:4px">공급자</div><div style="font-weight:700">세모코리아</div><div style="color:var(--text2);font-size:11px;margin-top:2px">경기 김포시 김포한강10로133번길 107</div></div>
       </div>
-      <div style="background:var(--green);color:#fff;padding:8px 12px;border-radius:6px;display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px"><span>합계 (VAT포함)</span><span style="font-weight:700" id="qv-total"></span></div>
+      <div style="background:var(--green);color:#fff;padding:8px 12px;border-radius:6px;display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px"><span id="qv-total-lbl">합계 (VAT포함)</span><span style="font-weight:700" id="qv-total"></span></div>
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead><tr style="background:#f5f5f5"><th style="padding:6px;border:1px solid var(--border);text-align:left">품목</th><th style="padding:6px;border:1px solid var(--border);text-align:center">수량</th><th style="padding:6px;border:1px solid var(--border);text-align:right">금액</th></tr></thead>
         <tbody id="qv-items"></tbody>
@@ -1345,14 +1348,16 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="form-field"><label>받는 회사 (거래처) *</label><select class="client-select" id="pp-client"></select></div>
         <div class="form-field"><label>유효기간</label><input type="date" id="pp-valid"></div>
       </div>
+      <div class="form-field"><label>통화</label><select id="pp-cur" onchange="ppCurChange()"></select>
+        <div class="pp-cur-note" id="pp-cur-note"></div></div>
       <div class="form-field"><label>제안서 제목 (선택)</label><input id="pp-name" maxlength="200" placeholder="예: 차량용 루프박스 신제품 제안"></div>
       <div class="pp-items-h"><div><b>품목</b> <span id="pp-ic">0</span>/5 <span class="pp-hint">· 품목마다 단가·수량·특징·사진을 따로 넣어요</span></div><button type="button" class="btn btn-sm pp-add-top" onclick="ppAddProduct(undefined, true)">+ 품목 추가</button></div>
       <div id="pp-items"></div>
       <button type="button" class="pp-add" id="pp-add-btn" onclick="ppAddProduct(undefined, true)">＋ 품목 추가 <span>(품목별 사진도 따로 올릴 수 있어요)</span></button>
       <div class="quote-sum">
         <div class="qsum-row"><span>공급가액</span><span id="pp-supply">0원</span></div>
-        <div class="qsum-row"><span>부가세 10%</span><span id="pp-vat">0원</span></div>
-        <div class="qsum-total"><span>합계 (VAT포함)</span><span id="pp-total">0원</span></div>
+        <div class="qsum-row" id="pp-vat-row"><span>부가세 10%</span><span id="pp-vat">0원</span></div>
+        <div class="qsum-total"><span id="pp-total-lbl">합계 (VAT포함)</span><span id="pp-total">0원</span></div>
       </div>
       <div class="form-field" style="margin-top:10px"><label>추가 안내 (선택)</label><textarea id="pp-notes" rows="3" placeholder="납기, 최소 주문 수량, 결제 조건 등"></textarea></div>
       <div id="pp-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
@@ -1394,8 +1399,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div id="ad-items"></div>
       <div class="quote-sum" style="margin-top:10px">
         <div class="qsum-row"><span>공급가액</span><span id="ad-supply">0원</span></div>
-        <div class="qsum-row"><span>부가세 10%</span><span id="ad-vat">0원</span></div>
-        <div class="qsum-total"><span>견적 합계 (VAT포함)</span><span id="ad-total">0원</span></div>
+        <div class="qsum-row" id="ad-vat-row"><span>부가세 10%</span><span id="ad-vat">0원</span></div>
+        <div class="qsum-total"><span id="ad-total-lbl">견적 합계 (VAT포함)</span><span id="ad-total">0원</span></div>
       </div>
       <div id="ad-err" style="font-size:12px;color:var(--red);min-height:16px;margin-top:6px"></div>
     </div>
@@ -1715,7 +1720,7 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 // ── 품목 목록 (최대 10개) — 견적서(m)·OEM 주문 등록(oo)이 같이 쓴다 ──
 // 각 목록: tbody #<p>-item-tbody, 추가 버튼 #<p>-add-btn, 개수 #<p>-ic, 합계 계산 함수 calc
-const ITEM_LISTS = { m: { n: 0, calc: () => mCalc() }, oo: { n: 0, calc: () => ooCalc() } };
+const ITEM_LISTS = { m: { n: 0, calc: () => mCalc(), cur: () => curCode(document.getElementById('qt-cur')?.value) }, oo: { n: 0, calc: () => ooCalc(), cur: () => 'KRW' } };
 let itemSeq = 0;   // 줄 id용 일련번호 (삭제 후 추가해도 id가 겹치지 않게)
 function itemsInit(p, count = 3) { ITEM_LISTS[p].n = 0; document.getElementById(p + '-item-tbody').innerHTML = ''; for (let i = 0; i < count; i++) itemAdd(p); }
 function itemsSync(p) {
@@ -1735,7 +1740,7 @@ function itemAdd(p) {
   tr.innerHTML = `<td class="it-no"></td>
     <td class="it-name"><input class="item-inp" placeholder="품목명/규격" maxlength="200" oninput="ITEM_LISTS['${p}'].calc()"></td>
     <td class="it-qty"><input class="item-inp" type="number" placeholder="수량" inputmode="numeric" min="1" oninput="itemRowCalc(${n})"></td>
-    <td class="it-price"><input class="item-inp" type="number" placeholder="단가" inputmode="numeric" min="0" oninput="itemRowCalc(${n})"></td>
+    <td class="it-price"><input class="item-inp" type="number" placeholder="단가" inputmode="decimal" min="0" step="${hasVat(ITEM_LISTS[p].cur()) ? 1 : 0.01}" oninput="itemRowCalc(${n})"></td>
     <td class="it-amt" id="irt-${n}">0</td>
     <td class="it-del"><button type="button" onclick="itemDel('${p}', ${n})" aria-label="품목 삭제">×</button></td>`;
   document.getElementById(p + '-item-tbody').appendChild(tr);
@@ -1753,22 +1758,25 @@ function itemRowCalc(n) {
   const row = document.getElementById('ir-' + n);
   if (!row) return;
   const ins = row.querySelectorAll('input[type=number]');
-  document.getElementById('irt-' + n).textContent = ((parseInt(ins[0].value) || 0) * (parseInt(ins[1].value) || 0)).toLocaleString();
-  ITEM_LISTS[row.closest('tbody').id.replace('-item-tbody', '')].calc();
+  const L = ITEM_LISTS[row.closest('tbody').id.replace('-item-tbody', '')], c = L.cur();
+  const a = roundCur((parseInt(ins[0].value) || 0) * (parseFloat(ins[1].value) || 0), c);
+  document.getElementById('irt-' + n).textContent = hasVat(c) ? won(a) : money(a, c);
+  L.calc();
 }
 function itemsSupply(p) {
+  const c = ITEM_LISTS[p].cur();
   let sup = 0;
   document.querySelectorAll('#' + p + '-item-tbody tr').forEach(r => {
     const ins = r.querySelectorAll('input[type=number]');
-    sup += (parseInt(ins[0]?.value) || 0) * (parseInt(ins[1]?.value) || 0);
+    sup += roundCur((parseInt(ins[0]?.value) || 0) * (parseFloat(ins[1]?.value) || 0), c);
   });
-  return sup;
+  return roundCur(sup, c);
 }
 // 입력된 줄만 [{ product_name, quantity, unit_price }]
 function itemsRead(p) {
   return [...document.querySelectorAll('#' + p + '-item-tbody tr')].map(r => {
     const ins = r.querySelectorAll('input');
-    return { product_name: ins[0].value.trim(), quantity: parseInt(ins[1].value) || 0, unit_price: parseInt(ins[2].value) || 0 };
+    return { product_name: ins[0].value.trim(), quantity: parseInt(ins[1].value) || 0, unit_price: parseFloat(ins[2].value) || 0 };
   }).filter(i => i.product_name || i.quantity || i.unit_price);
 }
 function itemsCheck(items) {
@@ -1780,13 +1788,24 @@ function itemsCheck(items) {
 function mInitItems() { itemsInit('m'); }
 function mAddItem() { return itemAdd('m'); }
 function mCalc() {
+  const c = ITEM_LISTS.m.cur();
   const sup = itemsSupply('m');
-  const ship = parseInt(document.getElementById('m-ship')?.value)||0;
-  const vat = Math.round(sup*.1);
-  const grand = sup+vat+ship;
-  document.getElementById('m-supply').textContent = sup.toLocaleString()+'원';
-  document.getElementById('m-vat').textContent = vat.toLocaleString()+'원';
-  document.getElementById('m-total').textContent = grand.toLocaleString()+'원';
+  const ship = roundCur(parseFloat(document.getElementById('m-ship')?.value) || 0, c);
+  const vat = vatCur(sup, c);
+  const grand = roundCur(sup + vat + ship, c);
+  document.getElementById('m-supply').textContent = money(sup, c);
+  document.getElementById('m-vat').textContent = money(vat, c);
+  document.getElementById('m-vat-row').style.display = hasVat(c) ? '' : 'none';
+  document.getElementById('m-total-lbl').textContent = hasVat(c) ? '합계 (VAT포함)' : `합계 (${CUR[c].unit})`;
+  document.getElementById('m-total').textContent = money(grand, c);
+}
+// 견적서 통화 바꾸기: 단가 소수점·부가세 줄·합계 이름이 바뀐다
+function qtCurChange() {
+  const c = ITEM_LISTS.m.cur();
+  document.querySelectorAll('#m-item-tbody .it-price input, #m-ship').forEach(i => { i.step = hasVat(c) ? '1' : '0.01'; });
+  document.getElementById('qt-cur-note').textContent = hasVat(c) ? '원화는 부가세 10%가 같이 계산·표시돼요.' : `${CUR[c].unit}는 부가세 없이 표시돼요. 단가는 소수점 2자리까지 넣을 수 있어요.`;
+  document.querySelectorAll('#m-item-tbody tr').forEach(r => itemRowCalc(+r.id.replace('ir-', '')));
+  mCalc();
 }
 
 // ── 해운 진행 타임라인 ──
@@ -1985,6 +2004,22 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const won = n => (Number(n) || 0).toLocaleString('ko-KR');
+// OEM 통화: 원화만 부가세 10%, USD·위안은 부가세 없음·소수점 2자리 (서버 utils/money.js와 같은 규칙)
+const CUR = {
+  KRW: { sym: '₩', unit: '원', label: '₩ 원화 (KRW)', dec: 0 },
+  USD: { sym: '$', unit: 'USD', label: '$ 미국 달러 (USD)', dec: 2 },
+  CNY: { sym: '¥', unit: '위안', label: '¥ 중국 위안 (CNY)', dec: 2 }
+};
+const curCode = c => (CUR[c] ? c : 'KRW');
+const hasVat = c => curCode(c) === 'KRW';
+const roundCur = (v, c) => (hasVat(c) ? Math.round(v) : Math.round(v * 100) / 100);
+const vatCur = (sup, c) => (hasVat(c) ? Math.round(sup * 0.1) : 0);
+// 금액 표시: 원화 1,234원 / 달러 $1,234.50 / 위안 ¥1,234.50
+function money(v, c) {
+  c = curCode(c); const n = Number(v) || 0;
+  return c === 'KRW' ? won(Math.round(n)) + '원' : CUR[c].sym + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+const curOptions = sel => Object.entries(CUR).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v.label}</option>`).join('');
 function man(n) { // 만원 단위 표시
   n = Number(n) || 0;
   return n >= 10000 ? Math.round(n / 10000).toLocaleString('ko-KR') + '만' : won(n);
@@ -3037,8 +3072,8 @@ function renderOem(d) {
     document.getElementById('oem-cards').innerHTML = emptyMsg(msg);
     document.getElementById('oem-tbody').innerHTML = `<tr><td colspan="8">${emptyMsg(msg)}</td></tr>`;
   } else {
-    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="inv-row"><span>계산서</span>${invoiceCell(o)}</div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${won(o.total_amount)}원</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
-    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${won(o.total_amount)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
+    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="inv-row"><span>계산서</span>${invoiceCell(o)}</div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${money(o.total_amount, o.currency)}${hasVat(o.currency) ? '' : ` <span class="cur-tag">${esc(o.currency)}</span>`}</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
+    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${hasVat(o.currency) ? won(o.total_amount) : money(o.total_amount, o.currency)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
 
     // 상태별로 묶어서 표시 (납품완료는 맨 아래, 그 안에서는 미정산 → 정산완료 순)
     const GROUP_ORDER = ['proposed', 'quoted', 'received', 'sample', 'production', 'shipping', 'cancelled', 'done'];
@@ -3087,8 +3122,8 @@ function renderOem(d) {
   document.getElementById('quote-list').innerHTML = d.quotes.length ? d.quotes.map(q => {
     const [lbl, cls] = QUOTE_STATUS[q.status] || [q.status, 'b-draft'];
     const n = (q.oem_quotation_items || []).length;
-    const grand = (q.total_amount || 0) + (q.vat_amount || 0) + (q.shipping_fee || 0);
-    return `<div class="order-card" onclick="openQuote('${esc(q.id)}')"><div class="order-card-top"><div><div class="order-no">${esc(q.quote_no)}</div><div class="order-name">${esc(q.oem_clients?.name)}</div></div><span class="badge ${cls}">${esc(lbl)}</span></div><div class="order-product">품목 ${n}종 · ${won(grand)}원</div><div class="order-meta"><span style="font-size:11px;color:var(--text2)">${q.valid_until ? '유효 ' + esc(fmtDate(q.valid_until)) : ''}</span><span class="order-time">${esc(fmtDate(q.created_at).replace(/-/g, '.'))}</span></div></div>`;
+    const grand = Number(q.total_amount || 0) + Number(q.vat_amount || 0) + Number(q.shipping_fee || 0);
+    return `<div class="order-card" onclick="openQuote('${esc(q.id)}')"><div class="order-card-top"><div><div class="order-no">${esc(q.quote_no)}</div><div class="order-name">${esc(q.oem_clients?.name)}</div></div><span class="badge ${cls}">${esc(lbl)}</span></div><div class="order-product">품목 ${n}종 · ${money(grand, q.currency)}${hasVat(q.currency) ? '' : ` <span class="cur-tag">${esc(q.currency)}</span>`}</div><div class="order-meta"><span style="font-size:11px;color:var(--text2)">${q.valid_until ? '유효 ' + esc(fmtDate(q.valid_until)) : ''}</span><span class="order-time">${esc(fmtDate(q.created_at).replace(/-/g, '.'))}</span></div></div>`;
   }).join('') : emptyMsg('작성된 견적서가 없습니다');
 
   // 거래처
@@ -3584,6 +3619,7 @@ function openQuoteModal(id) {
   btnSave.textContent = q ? '수정 저장' : '임시저장';
   btnPdf.textContent = '저장 후 보내기';
 
+  document.getElementById('qt-cur').innerHTML = curOptions(curCode(q?.currency));
   if (q) {
     const items = (q.oem_quotation_items || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     itemsInit('m', 0);
@@ -3606,7 +3642,7 @@ function openQuoteModal(id) {
     document.getElementById('qt-valid').value = v;
   }
   document.getElementById('qt-err').textContent = (DATA.oem?.clients || []).length ? '' : '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)';
-  mCalc();
+  qtCurChange();
   openModal('m-quote');
 }
 
@@ -3640,7 +3676,8 @@ async function saveQuote(thenPdf) {
   const body = {
     client_id:    document.getElementById('qt-client').value,
     valid_until:  document.getElementById('qt-valid').value || null,
-    shipping_fee: parseInt(document.getElementById('m-ship').value) || 0,
+    shipping_fee: parseFloat(document.getElementById('m-ship').value) || 0,
+    currency:     ITEM_LISTS.m.cur(),
     notes:        document.getElementById('qt-notes').value.trim(),
     status:       'draft',
     items
@@ -3693,7 +3730,7 @@ function renderProposals(list) {
       (thumb ? `<div class="pp-thumb" style="background-image:url('${esc(thumb.url)}')"></div>` : `<div class="pp-thumb pp-thumb-none">사진 없음</div>`) +
       `<div class="pp-card-b"><div class="order-card-top"><div><div class="order-no">${esc(p.proposal_no)}</div><div class="order-name">${esc(p.oem_clients?.name)}</div></div><span class="badge ${cls}">${esc(lbl)}</span></div>` +
       `<div class="order-product">${esc(name)}</div>` +
-      `<div class="order-meta"><span class="order-amount">${won((p.total_amount || 0) + (p.vat_amount || 0))}원</span><span class="order-time">${esc(fmtDate(p.created_at).replace(/-/g, '.'))}</span></div></div></div>`;
+      `<div class="order-meta"><span class="order-amount">${money(Number(p.total_amount || 0) + Number(p.vat_amount || 0), p.currency)}${hasVat(p.currency) ? '' : ` <span class="cur-tag">${p.currency}</span>`}</span><span class="order-time">${esc(fmtDate(p.created_at).replace(/-/g, '.'))}</span></div></div></div>`;
   }).join('') : emptyMsg('작성된 제안서가 없습니다');
 }
 
@@ -3711,6 +3748,8 @@ function openProposalModal(id) {
   document.getElementById('pp-valid').value = p?.valid_until ? fmtDate(p.valid_until)
     : new Date(Date.now() + 9 * 3600e3 + 30 * 864e5).toISOString().slice(0, 10);   // 기본 유효기간 30일
   document.getElementById('pp-notes').value = p?.notes || '';
+  document.getElementById('pp-cur').innerHTML = curOptions(curCode(p?.currency));
+  ppCurChange();
   document.getElementById('pp-err').textContent = (DATA.oem?.clients || []).length ? '' : '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)';
   ppCalc();
   openModal('m-proposal');
@@ -3725,7 +3764,7 @@ function ppAddProduct(it = {}, focus = false) {
   div.innerHTML = `<div class="pp-prod-h"><b>품목 <span class="pp-n"></span></b><button type="button" class="pp-x" onclick="ppDelProduct('${key}')">삭제</button></div>
     <div class="form-field"><label>품목명 (제품명) *</label><input class="pp-pname" maxlength="200" placeholder="예: 타이탄엑스 루프박스 TX-480"></div>
     <div class="pp-grid3">
-      <div class="form-field"><label>단가 (원, VAT 별도) *</label><input class="pp-price" type="number" inputmode="numeric" min="0" placeholder="0" oninput="ppCalc()"></div>
+      <div class="form-field"><label class="pp-plabel">단가 (원, VAT 별도) *</label><input class="pp-price" type="number" inputmode="decimal" min="0" placeholder="0" oninput="ppCalc()"></div>
       <div class="form-field"><label>수량 *</label><input class="pp-qty" type="number" inputmode="numeric" min="1" placeholder="0" oninput="ppCalc()"></div>
       <div class="form-field"><label>금액</label><div class="pp-amt">0원</div></div>
     </div>
@@ -3739,6 +3778,7 @@ function ppAddProduct(it = {}, focus = false) {
   ppFeatCount(div.querySelector('.pp-feat'));
   ppRenderPhotos(key);
   ppSync();
+  if (document.getElementById('pp-cur')?.value) ppCurChange();
   if (focus) { div.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => div.querySelector('.pp-pname').focus({ preventScroll: true }), 350); }
 }
 function ppDelProduct(key) {
@@ -3755,18 +3795,31 @@ function ppSync() {
   document.querySelectorAll('#pp-add-btn, .pp-add-top').forEach(b => { b.style.display = prods.length >= PP_MAX_PRODUCTS ? 'none' : ''; });
   ppCalc();
 }
+const ppCur = () => curCode(document.getElementById('pp-cur')?.value);
+// 통화를 바꾸면 단가 칸 이름·소수점·부가세 줄이 바뀐다
+function ppCurChange() {
+  const c = ppCur();
+  document.querySelectorAll('#pp-items .pp-plabel').forEach(l => { l.textContent = c === 'KRW' ? '단가 (원, VAT 별도) *' : `단가 (${CUR[c].unit}) *`; });
+  document.querySelectorAll('#pp-items .pp-price').forEach(i => { i.step = c === 'KRW' ? '1' : '0.01'; });
+  document.getElementById('pp-cur-note').textContent = c === 'KRW' ? '원화는 부가세 10%가 같이 계산·표시돼요.' : `${CUR[c].unit}는 부가세 없이 표시돼요. 단가는 소수점 2자리까지 넣을 수 있어요.`;
+  ppCalc();
+}
 function ppFeatCount(t) { t.parentElement.querySelector('.pp-cnt').textContent = `${t.value.length.toLocaleString()} / 3,000자`; }
 function ppCalc() {
+  const c = ppCur();
   let sup = 0;
   document.querySelectorAll('#pp-items .pp-prod').forEach(el => {
-    const amt = (parseInt(el.querySelector('.pp-price').value) || 0) * (parseInt(el.querySelector('.pp-qty').value) || 0);
-    el.querySelector('.pp-amt').textContent = won(amt) + '원';
+    const amt = roundCur((parseFloat(el.querySelector('.pp-price').value) || 0) * (parseInt(el.querySelector('.pp-qty').value) || 0), c);
+    el.querySelector('.pp-amt').textContent = money(amt, c);
     sup += amt;
   });
-  const vat = Math.round(sup * 0.1);
-  document.getElementById('pp-supply').textContent = won(sup) + '원';
-  document.getElementById('pp-vat').textContent = won(vat) + '원';
-  document.getElementById('pp-total').textContent = won(sup + vat) + '원';
+  sup = roundCur(sup, c);
+  const vat = vatCur(sup, c);
+  document.getElementById('pp-supply').textContent = money(sup, c);
+  document.getElementById('pp-vat').textContent = money(vat, c);
+  document.getElementById('pp-vat-row').style.display = hasVat(c) ? '' : 'none';
+  document.getElementById('pp-total-lbl').textContent = hasVat(c) ? '합계 (VAT포함)' : `합계 (${CUR[c].unit})`;
+  document.getElementById('pp-total').textContent = money(sup + vat, c);
 }
 function ppRenderPhotos(key) {
   const box = document.getElementById('pph-' + key);
@@ -3824,7 +3877,7 @@ async function ppFilesPicked(input) {
 function ppRead() {
   return [...document.querySelectorAll('#pp-items .pp-prod')].map(el => ({
     product_name: el.querySelector('.pp-pname').value.trim(),
-    unit_price: parseInt(el.querySelector('.pp-price').value) || 0,
+    unit_price: parseFloat(el.querySelector('.pp-price').value) || 0,
     quantity: parseInt(el.querySelector('.pp-qty').value) || 0,
     features: el.querySelector('.pp-feat').value.trim(),
     photos: ppPhotos[el.id.replace('ppp-', '')] || []
@@ -3836,6 +3889,7 @@ async function saveProposal(thenPdf) {
   const items = ppRead();
   const body = {
     client_id: document.getElementById('pp-client').value,
+    currency: ppCur(),
     title: document.getElementById('pp-name').value.trim(),
     valid_until: document.getElementById('pp-valid').value || null,
     notes: document.getElementById('pp-notes').value.trim(),
@@ -3881,9 +3935,9 @@ function openProposal(id) {
   document.getElementById('pv-title').textContent = '제안서 ' + p.proposal_no;
   document.getElementById('pv-body').innerHTML =
     `<div class="pv-head"><div><div class="pv-co">${esc(p.oem_clients?.name || '')} 귀중</div><div class="pv-sub">${esc(p.title || '')}${p.title ? ' · ' : ''}${esc(fmtDate(p.created_at).replace(/-/g, '.'))} 작성${p.valid_until ? ' · 유효 ' + esc(fmtDate(p.valid_until)) : ''}</div></div>` +
-      `<div class="pv-total">${won((p.total_amount || 0) + (p.vat_amount || 0))}원<span>VAT 포함</span></div></div>` +
+      `<div class="pv-total">${money(Number(p.total_amount || 0) + Number(p.vat_amount || 0), p.currency)}<span>${hasVat(p.currency) ? 'VAT 포함' : CUR[curCode(p.currency)].unit + ' · 부가세 없음'}</span></div></div>` +
     items.map((it, i) => `<div class="pv-item">${(it.photos || [])[0] ? `<div class="pp-thumb" style="background-image:url('${esc(it.photos[0].url)}')"></div>` : `<div class="pp-thumb pp-thumb-none">사진 없음</div>`}` +
-      `<div class="pv-item-b"><div class="pv-item-t">${i + 1}. ${esc(it.product_name)}</div><div class="pv-item-s">단가 ${won(it.unit_price)}원 × ${won(it.quantity)}개 = <b>${won(it.total_price)}원</b></div>` +
+      `<div class="pv-item-b"><div class="pv-item-t">${i + 1}. ${esc(it.product_name)}</div><div class="pv-item-s">단가 ${money(it.unit_price, p.currency)} × ${won(it.quantity)}개 = <b>${money(it.total_price, p.currency)}</b></div>` +
       `<div class="pv-item-s">사진 ${(it.photos || []).length}장 · 특징 ${(it.features || '').length.toLocaleString()}자</div></div></div>`).join('') +
     `<div class="pv-row"><span>상태</span>` + (p.status === 'adopted'
       ? `<span class="badge b-conf">채택</span>${quote ? ` <button class="btn btn-sm" onclick="closeModal('m-proposal-view');switchMain('oem');oemTab('quote');openQuote('${esc(quote.id)}')">견적서 ${esc(quote.quote_no)} 보기</button>` : ''}`
@@ -3924,31 +3978,37 @@ function adoptProposal() {
   if (!p) return;
   const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
   document.getElementById('ad-title').textContent = `채택 → 견적서 만들기 · ${p.oem_clients?.name || ''}`;
+  adCurrency = curCode(p.currency);
   document.getElementById('ad-items').innerHTML = items.map((it, i) => `<div class="ad-row">
-      <div class="ad-name"><b>${i + 1}.</b> ${esc(it.product_name)}<span>제안: 단가 ${won(it.unit_price)}원 × ${won(it.quantity)}개</span></div>
+      <div class="ad-name"><b>${i + 1}.</b> ${esc(it.product_name)}<span>제안: 단가 ${money(it.unit_price, p.currency)} × ${won(it.quantity)}개</span></div>
       <div class="ad-in"><label>견적 수량<input type="number" inputmode="numeric" min="1" class="ad-qty" value="${it.quantity}" oninput="adCalc()"></label>
-        <label>단가 (원)<input type="number" inputmode="numeric" min="0" class="ad-price" value="${it.unit_price}" oninput="adCalc()"></label>
+        <label>단가 (${CUR[curCode(p.currency)].unit})<input type="number" inputmode="decimal" min="0" step="${hasVat(p.currency) ? 1 : 0.01}" class="ad-price" value="${Number(it.unit_price)}" oninput="adCalc()"></label>
         <div class="ad-amt">0원</div></div></div>`).join('');
   document.getElementById('ad-err').textContent = '';
   adCalc();
   openModal('m-adopt');
   setTimeout(() => document.querySelector('#ad-items .ad-qty')?.select(), 300);
 }
+let adCurrency = 'KRW';
 function adCalc() {
+  const c = adCurrency;
   let sup = 0;
   document.querySelectorAll('#ad-items .ad-row').forEach(r => {
-    const a = (parseInt(r.querySelector('.ad-qty').value) || 0) * (parseInt(r.querySelector('.ad-price').value) || 0);
-    r.querySelector('.ad-amt').textContent = won(a) + '원'; sup += a;
+    const a = roundCur((parseInt(r.querySelector('.ad-qty').value) || 0) * (parseFloat(r.querySelector('.ad-price').value) || 0), c);
+    r.querySelector('.ad-amt').textContent = money(a, c); sup += a;
   });
-  const vat = Math.round(sup * 0.1);
-  document.getElementById('ad-supply').textContent = won(sup) + '원';
-  document.getElementById('ad-vat').textContent = won(vat) + '원';
-  document.getElementById('ad-total').textContent = won(sup + vat) + '원';
+  sup = roundCur(sup, c);
+  const vat = vatCur(sup, c);
+  document.getElementById('ad-supply').textContent = money(sup, c);
+  document.getElementById('ad-vat').textContent = money(vat, c);
+  document.getElementById('ad-vat-row').style.display = hasVat(c) ? '' : 'none';
+  document.getElementById('ad-total-lbl').textContent = hasVat(c) ? '견적 합계 (VAT포함)' : `견적 합계 (${CUR[c].unit})`;
+  document.getElementById('ad-total').textContent = money(sup + vat, c);
 }
 async function confirmAdopt() {
   const p = (DATA.oem?.proposals || []).find(x => x.id === currentProposalId);
   if (!p) return;
-  const items = [...document.querySelectorAll('#ad-items .ad-row')].map(r => ({ quantity: parseInt(r.querySelector('.ad-qty').value) || 0, unit_price: parseInt(r.querySelector('.ad-price').value) || 0 }));
+  const items = [...document.querySelectorAll('#ad-items .ad-row')].map(r => ({ quantity: parseInt(r.querySelector('.ad-qty').value) || 0, unit_price: parseFloat(r.querySelector('.ad-price').value) || 0 }));
   const err = document.getElementById('ad-err');
   if (items.some(i => i.quantity < 1)) { err.textContent = '견적 수량을 1 이상 입력하세요.'; return; }
   if (items.some(i => i.unit_price < 0)) { err.textContent = '단가가 올바르지 않습니다.'; return; }
@@ -4020,6 +4080,7 @@ td{padding:2.6mm 3mm;border-bottom:.3pt solid #ddd}tbody tr:nth-child(even){back
 //  - 쪽 끝에 제품이 안 들어가면 사진을 줄여 보고(최소 60mm), 그래도 안 되면 다음 쪽으로
 function proposalParts(p) {
   const C = COMPANY;
+  const c = curCode(p.currency), cu = CUR[c], vat = hasVat(c);   // 원화만 부가세 표시
   const client = { ...(p.oem_clients || {}), ...((DATA.oem?.clients || []).find(c => c.id === p.client_id) || {}) };
   const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
   const d = s => s ? esc(fmtDate(s).replace(/-/g, '.')) : '-';
@@ -4036,16 +4097,17 @@ function proposalParts(p) {
         <div class="party"><div class="ph">제안 회사 (FROM)</div><div class="pb us"><div class="pn">${esc(C.company_name)}</div><div class="pi">${ci('사업자', C.biz_no)}${ci('대표', C.rep_name)}${ci('연락처', C.company_phone)}${ci('이메일', C.company_email)}${ci('주소', C.company_addr)}</div><img class="stamp" src="${stamp}" alt="직인"></div></div>
       </div>
       <div class="greet">귀사의 무궁한 발전을 기원합니다. 아래 제품을 제안드리오니 검토 부탁드립니다.</div>
-      <table><thead><tr><th class="c" style="width:10mm">No</th><th>제품명</th><th class="r" style="width:20mm">수량</th><th class="r" style="width:28mm">단가</th><th class="r" style="width:32mm">금액</th></tr></thead>
-      <tbody>${items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.product_name)}</td><td class="r">${won(it.quantity)}</td><td class="r">${won(it.unit_price)}</td><td class="r">${won(it.total_price)}</td></tr>`).join('')}</tbody></table>
-      <div class="sum"><div class="sr"><span>공급가액</span><span>${won(p.total_amount)} 원</span></div><div class="sr"><span>부가세 (10%)</span><span>${won(p.vat_amount)} 원</span></div><div class="sr t"><span>합계 (VAT 포함)</span><span>₩ ${won((p.total_amount || 0) + (p.vat_amount || 0))}</span></div></div>
+      <table><thead><tr><th class="c" style="width:10mm">No</th><th>제품명</th><th class="r" style="width:20mm">수량</th><th class="r" style="width:30mm">단가 (${cu.unit})</th><th class="r" style="width:34mm">금액 (${cu.unit})</th></tr></thead>
+      <tbody>${items.map((it, i) => `<tr><td class="c">${i + 1}</td><td>${esc(it.product_name)}</td><td class="r">${won(it.quantity)}</td><td class="r">${money(it.unit_price, c)}</td><td class="r">${money(it.total_price, c)}</td></tr>`).join('')}</tbody></table>
+      <div class="sum">${vat ? `<div class="sr"><span>공급가액</span><span>${money(p.total_amount, c)}</span></div><div class="sr"><span>부가세 (10%)</span><span>${money(p.vat_amount, c)}</span></div><div class="sr t"><span>합계 (VAT 포함)</span><span>${money(Number(p.total_amount || 0) + Number(p.vat_amount || 0), c)}</span></div>`
+        : `<div class="sr t"><span>합계 (${cu.unit})</span><span>${money(p.total_amount, c)}</span></div>`}</div>
       ${p.notes ? `<div class="notes"><div class="nt">안내 사항</div>${esc(p.notes)}</div>` : ''}
     </div>`;
   const products = items.map((it, i) => {
     const ph = (it.photos || []).slice(0, PP_MAX_PHOTOS);
     return `<div class="prod">
         <div class="pt"><span class="pno">${String(i + 1).padStart(2, '0')}</span>${esc(it.product_name)}</div>
-        <div class="chips"><div class="chip">단가 <b>${won(it.unit_price)}원</b></div><div class="chip">수량 <b>${won(it.quantity)}개</b></div><div class="chip t">금액 <b>${won(it.total_price)}원</b> (VAT 별도)</div></div>
+        <div class="chips"><div class="chip">단가 <b>${money(it.unit_price, c)}</b></div><div class="chip">수량 <b>${won(it.quantity)}개</b></div><div class="chip t">금액 <b>${money(it.total_price, c)}</b>${vat ? ' (VAT 별도)' : ''}</div></div>
         ${ph.length ? `<div class="grid n${ph.length}" data-n="${ph.length}">${ph.map(x => `<div style="background-image:url('${esc(x.url)}')"></div>`).join('')}</div>` : ''}
         ${it.features ? `<div class="feat"><div class="fl">제품 특징</div><div class="fx">${esc(it.features)}</div></div>` : ''}
       </div>`;
@@ -4266,18 +4328,19 @@ function openOemDetail(id) {
       <td style="color:var(--text3)">${i + 1}</td>
       <td>${esc(it.product_name)}${it.spec ? ` <span style="color:var(--text2)">(${esc(it.spec)})</span>` : ''}</td>
       <td style="text-align:right">${won(it.quantity)}</td>
-      <td style="text-align:right">${won(it.unit_price)}</td>
-      <td style="text-align:right;font-weight:600">${won(it.total_price ?? (it.quantity || 0) * (it.unit_price || 0))}</td>
+      <td style="text-align:right">${money(it.unit_price, o.currency)}</td>
+      <td style="text-align:right;font-weight:600">${money(it.total_price ?? (it.quantity || 0) * (it.unit_price || 0), o.currency)}</td>
     </tr>`).join('') : `<tr><td colspan="5">${emptyMsg('등록된 품목이 없습니다')}</td></tr>`;
   const qty = items.reduce((s, it) => s + (it.quantity || 0), 0);
-  const grand = (o.total_amount || 0) + (o.vat_amount || 0) + (o.shipping_fee || 0);
+  const c = curCode(o.currency);
+  const grand = Number(o.total_amount || 0) + Number(o.vat_amount || 0) + Number(o.shipping_fee || 0);
   document.getElementById('od-sum').innerHTML =
     `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--green-l);border-radius:8px">
        <span>총 수량 <b>${won(qty)}</b></span>
-       <span>공급가액 <b>${won(o.total_amount)}</b></span>
-       <span>부가세 <b>${won(o.vat_amount)}</b></span>
-       ${o.shipping_fee ? `<span>배송비 <b>${won(o.shipping_fee)}</b></span>` : ''}
-       <span>합계 <b style="color:var(--green)">${won(grand)}원</b></span>
+       <span>공급가액 <b>${money(o.total_amount, c)}</b></span>
+       ${hasVat(c) ? `<span>부가세 <b>${money(o.vat_amount, c)}</b></span>` : ''}
+       ${Number(o.shipping_fee) ? `<span>배송비 <b>${money(o.shipping_fee, c)}</b></span>` : ''}
+       <span>합계 <b style="color:var(--green)">${money(grand, c)}</b>${hasVat(c) ? '' : ` <span class="cur-tag">${c}</span>`}</span>
      </div>`;
   document.getElementById('od-memo').textContent = o.memo ? '메모: ' + o.memo : '';
   openModal('m-oem-detail');
@@ -4435,8 +4498,11 @@ async function printQuote(id) {   // PDF·이미지를 만들어 보내기 창�
     }
     const client = (DATA.oem?.clients || []).find(c => c.id === q.client_id) || q.oem_clients || {};
     const items = (q.oem_quotation_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
-    const grand = (q.total_amount || 0) + (q.vat_amount || 0) + (q.shipping_fee || 0);
-    const rows = items.map((it, i) => `<tr><td class="td-no">${i + 1}</td><td class="td-name">${esc(it.product_name)}${it.spec ? ' / ' + esc(it.spec) : ''}</td><td class="td-qty">${won(it.quantity)}</td><td class="td-price">${won(it.unit_price)}</td><td class="td-total">${won(it.total_price)}</td><td class="td-note"></td></tr>`).join('');
+    const c = curCode(q.currency), vatOn = hasVat(c);   // 원화만 부가세 줄, USD·위안은 부가세 없음
+    const grand = Number(q.total_amount || 0) + Number(q.vat_amount || 0) + Number(q.shipping_fee || 0);
+    const num = v => vatOn ? won(v) : (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // 표 안 숫자 (단위는 머리글)
+    const amt = v => vatOn ? `${won(v)} 원` : money(v, c);
+    const rows = items.map((it, i) => `<tr><td class="td-no">${i + 1}</td><td class="td-name">${esc(it.product_name)}${it.spec ? ' / ' + esc(it.spec) : ''}</td><td class="td-qty">${won(it.quantity)}</td><td class="td-price">${num(it.unit_price)}</td><td class="td-total">${num(it.total_price)}</td><td class="td-note"></td></tr>`).join('');
     const empty = Array.from({ length: Math.max(0, 10 - items.length) }, () => '<tr class="td-empty"><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>').join('');
     const vals = {
       ...Object.fromEntries(Object.entries(COMPANY).map(([k, v]) => [k, esc(v)])),
@@ -4447,10 +4513,14 @@ async function printQuote(id) {   // PDF·이미지를 만들어 보내기 창�
       client_addr: esc(client.address || '-'),
       client_contact: esc(client.rep_name || ''),
       client_phone: esc(client.phone || ''),
-      grand_total: won(grand),
-      supply_total: won(q.total_amount),
-      vat: won(q.vat_amount),
-      shipping_row: q.shipping_fee ? `<div class="sum-row"><span>배송비</span><span class="sum-val">${won(q.shipping_fee)} 원</span></div>` : '',
+      grand_total: amt(grand),
+      grand_display: vatOn ? `₩ ${won(grand)} 원` : money(grand, c),
+      total_label: vatOn ? '합 계 금 액 (부가세 포함)' : `합 계 금 액 (${CUR[c].unit})`,
+      final_label: vatOn ? '최종 합계 (VAT 포함)' : `최종 합계 (${CUR[c].unit})`,
+      cur_unit: CUR[c].unit,
+      supply_total: amt(q.total_amount),
+      vat_row: vatOn ? `<div class="sum-row"><span>부가세 (10%)</span><span class="sum-val">${won(q.vat_amount)} 원</span></div>` : '',
+      shipping_row: Number(q.shipping_fee) ? `<div class="sum-row"><span>배송비</span><span class="sum-val">${amt(q.shipping_fee)}</span></div>` : '',
       notes: q.notes ? esc(q.notes).replace(/\n/g, '<br>') : '-',
       item_rows: rows,
       empty_rows: empty
@@ -4493,15 +4563,17 @@ function openQuote(id) {
   const q = (DATA.oem?.quotes || []).find(x => x.id === id);
   if (!q) return;
   const items = (q.oem_quotation_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
-  const grand = (q.total_amount || 0) + (q.vat_amount || 0) + (q.shipping_fee || 0);
+  const c = curCode(q.currency);
+  const grand = Number(q.total_amount || 0) + Number(q.vat_amount || 0) + Number(q.shipping_fee || 0);
   document.getElementById('qv-title').textContent = '견적서 ' + q.quote_no;
   document.getElementById('qv-sub').textContent = `${q.quote_no} · ${fmtDate(q.created_at).replace(/-/g, '.')} 발행` + (q.valid_until ? ` · 유효: ${fmtDate(q.valid_until)}` : '');
   document.getElementById('qv-client').textContent = (q.oem_clients?.name || '') + ' 귀중';
   document.getElementById('qv-addr').textContent = q.oem_clients?.address || '';
-  document.getElementById('qv-total').textContent = `₩ ${won(grand)} 원`;
+  document.getElementById('qv-total').textContent = money(grand, c);
+  document.getElementById('qv-total-lbl').textContent = hasVat(c) ? '합계 (VAT포함)' : `합계 (${CUR[c].unit} · 부가세 없음)`;
   const td = 'padding:6px;border:1px solid var(--border)';
-  document.getElementById('qv-items').innerHTML = items.map(i => `<tr><td style="${td}">${esc(i.product_name)}${i.spec ? ` (${esc(i.spec)})` : ''}</td><td style="${td};text-align:center">${won(i.quantity)}</td><td style="${td};text-align:right">${won(i.total_price)}</td></tr>`).join('');
-  document.getElementById('qv-sum').textContent = `공급가액 ${won(q.total_amount)} · 부가세 ${won(q.vat_amount)} · 배송 ${won(q.shipping_fee)}`;
+  document.getElementById('qv-items').innerHTML = items.map(i => `<tr><td style="${td}">${esc(i.product_name)}${i.spec ? ` (${esc(i.spec)})` : ''}</td><td style="${td};text-align:center">${won(i.quantity)}</td><td style="${td};text-align:right">${money(i.total_price, c)}</td></tr>`).join('');
+  document.getElementById('qv-sum').textContent = `공급가액 ${money(q.total_amount, c)}` + (hasVat(c) ? ` · 부가세 ${money(q.vat_amount, c)}` : '') + ` · 배송 ${money(q.shipping_fee, c)}`;
   document.getElementById('m-pdf-msg').style.display = 'none';
   document.getElementById('qv-status').value = q.status in QUOTE_STATUS ? q.status : 'draft';
   currentQuoteId = q.id;

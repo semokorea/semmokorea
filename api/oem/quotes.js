@@ -1,6 +1,7 @@
 // api/oem/quotes.js
 // POST  /api/oem/quotes        — 견적서 저장
-//   body: { client_id, valid_until, shipping_fee, notes, status('draft'|'sent'), items: [{ product_name, quantity, unit_price }] }
+//   body: { client_id, currency('KRW'|'USD'|'CNY'), valid_until, shipping_fee, notes, status('draft'|'sent'), items: [{ product_name, quantity, unit_price }] }
+//   KRW만 부가세 10%, USD·CNY는 부가세 0 (utils/money.js)
 // PATCH  /api/oem/quotes?id=... — 상태 변경 { status: 'draft'|'sent'|'confirmed' } (확정 시 주문관리 주문접수로 반영)
 // PUT    /api/oem/quotes?id=... — 내용 수정 (등록과 같은 body)
 // DELETE /api/oem/quotes?id=... — 삭제
@@ -9,9 +10,10 @@
 // 저장 시 주문관리에 '견적서발행'(quoted) 상태의 OEM 주문도 만들어 연결한다 (oem_quotations.oem_order_id).
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
-const proposals = require('../../utils/oemProposals');   // ?type=proposal → 제안서 (함수 개수 제한 때문에 여기서 같이 처리)
+const proposals = require('../../utils/oemProposals');
+const { normCurrency, roundC, vatOf, toMoney } = require('../../utils/money');   // KRW만 부가세 10%, USD·CNY는 부가세 없음·소수점 2자리   // ?type=proposal → 제안서 (함수 개수 제한 때문에 여기서 같이 처리)
 
-const MAX_INT = 2147483647;
+const MAX_AMT = 999999999999;   // NUMERIC(14,2) 한도
 const MAX_ITEMS = 10;
 const STATUSES = ['draft', 'sent', 'confirmed'];
 
@@ -30,8 +32,9 @@ async function nextQuoteNo(prefix) {
 
 // 등록·수정 공통 입력 검증. 오류면 { error }, 정상이면 계산된 값
 function parseQuoteBody(b) {
+  const currency = normCurrency(b.currency);
   const valid_until = b.valid_until ? String(b.valid_until).slice(0, 10) : null;
-  const shipping_fee = toInt(b.shipping_fee || 0);
+  const shipping_fee = toMoney(b.shipping_fee || 0, currency);
   const notes = String(b.notes || '').trim() || null;
   if (!b.client_id) return { error: '거래처를 선택하세요.' };
   if (valid_until && !/^\d{4}-\d{2}-\d{2}$/.test(valid_until)) return { error: '유효기간이 올바르지 않습니다.' };
@@ -41,19 +44,19 @@ function parseQuoteBody(b) {
   for (const it of Array.isArray(b.items) ? b.items : []) {
     const name = String(it.product_name || '').trim();
     if (!name) continue; // 빈 줄은 건너뜀
-    const quantity = toInt(it.quantity), unit_price = toInt(it.unit_price || 0);
+    const quantity = toInt(it.quantity), unit_price = toMoney(it.unit_price || 0, currency);
     if (name.length > 200) return { error: '품목명은 200자 이하로 입력하세요.' };
     if (!(quantity > 0)) return { error: `"${name}" 수량을 1 이상 입력하세요.` };
     if (!(unit_price >= 0)) return { error: `"${name}" 단가가 올바르지 않습니다.` };
-    items.push({ product_name: name, quantity, unit_price, total_price: quantity * unit_price });
+    items.push({ product_name: name, quantity, unit_price, total_price: roundC(quantity * unit_price, currency) });
   }
   if (!items.length) return { error: '품목을 1개 이상 입력하세요.' };
   if (items.length > MAX_ITEMS) return { error: `품목은 최대 ${MAX_ITEMS}개까지입니다.` };
 
-  const total_amount = items.reduce((s, i) => s + i.total_price, 0);
-  const vat_amount = Math.round(total_amount * 0.1);
-  if (total_amount + vat_amount + shipping_fee > MAX_INT) return { error: '견적 금액이 너무 큽니다.' };
-  return { client_id: b.client_id, valid_until, shipping_fee, notes, items, total_amount, vat_amount };
+  const total_amount = roundC(items.reduce((s, i) => s + i.total_price, 0), currency);
+  const vat_amount = vatOf(total_amount, currency);
+  if (total_amount + vat_amount + shipping_fee > MAX_AMT) return { error: '견적 금액이 너무 큽니다.' };
+  return { client_id: b.client_id, currency, valid_until, shipping_fee, notes, items, total_amount, vat_amount };
 }
 
 async function clientExists(id) {
@@ -96,7 +99,7 @@ async function createQuote(req, res) {
   const today = kstToday();
   const prefix = `QT-${today.slice(2, 4)}${today.slice(5, 7)}-`;
   const row = {
-    client_id: b.client_id, status, valid_until, total_amount, vat_amount, shipping_fee, notes,
+    client_id: b.client_id, currency: p.currency, status, valid_until, total_amount, vat_amount, shipping_fee, notes,
     sent_at: status === 'sent' ? new Date().toISOString() : null
   };
 
@@ -135,6 +138,7 @@ async function createQuotedOrder(quote, items, today, status = 'quoted') {
     const { data, error } = await supabase.from('oem_orders').insert({
       order_no,
       client_id:    quote.client_id,
+      currency:     quote.currency || 'KRW',
       status,
       title:        title.slice(0, 200),
       total_amount: quote.total_amount,
@@ -228,7 +232,7 @@ async function editQuote(req, res) {
   try {
     if (!(await clientExists(p.client_id))) return res.status(400).json({ error: '거래처를 찾을 수 없습니다.' });
     const { data: q, error } = await supabase.from('oem_quotations')
-      .update({ client_id: p.client_id, valid_until: p.valid_until, shipping_fee: p.shipping_fee, notes: p.notes,
+      .update({ client_id: p.client_id, currency: p.currency, valid_until: p.valid_until, shipping_fee: p.shipping_fee, notes: p.notes,
                 total_amount: p.total_amount, vat_amount: p.vat_amount })
       .eq('id', id).select().maybeSingle();
     if (error) throw new Error(error.message);
@@ -246,7 +250,7 @@ async function editQuote(req, res) {
       if (o && o.status === 'quoted') {
         const title = p.items[0].product_name + (p.items.length > 1 ? ` 외 ${p.items.length - 1}종` : '');
         await supabase.from('oem_orders').update({
-          client_id: p.client_id, title: title.slice(0, 200),
+          client_id: p.client_id, currency: p.currency, title: title.slice(0, 200),
           total_amount: p.total_amount, vat_amount: p.vat_amount, shipping_fee: p.shipping_fee
         }).eq('id', o.id);
         await supabase.from('oem_order_items').delete().eq('oem_order_id', o.id);

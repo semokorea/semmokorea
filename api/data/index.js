@@ -204,7 +204,7 @@ async function getOem() {
       .from('oem_orders')
       .select(`
         id, order_no, status, title, total_amount, vat_amount, shipping_fee,
-        order_dt, expected_dt, delivered_dt, settled_dt, memo, client_id, invoice_issued, invoice_dt,
+        order_dt, expected_dt, delivered_dt, settled_dt, memo, client_id, invoice_issued, invoice_dt, currency,
         oem_clients ( name ),
         oem_order_items ( product_name, spec, quantity, unit_price, total_price ),
         oem_shipments ( carrier, tracking_no, shipped_dt, delivered_dt, memo )
@@ -214,7 +214,7 @@ async function getOem() {
     supabase
       .from('oem_quotations')
       .select(`
-        id, quote_no, status, valid_until, total_amount, vat_amount, shipping_fee,
+        id, quote_no, status, currency, valid_until, total_amount, vat_amount, shipping_fee,
         notes, created_at, client_id, oem_order_id,
         oem_clients ( name, address ),
         oem_quotation_items ( product_name, spec, quantity, unit_price, total_price, sort_order )
@@ -229,7 +229,7 @@ async function getOem() {
     supabase
       .from('oem_proposals')
       .select(`
-        id, proposal_no, status, title, valid_until, notes, total_amount, vat_amount, created_at, sent_at, adopted_at,
+        id, proposal_no, status, currency, title, valid_until, notes, total_amount, vat_amount, created_at, sent_at, adopted_at,
         client_id, oem_order_id, quotation_id,
         oem_clients ( name, address, biz_no, rep_name, phone, email ),
         oem_proposal_items ( product_name, quantity, unit_price, total_price, features, photos, sort_order )
@@ -247,12 +247,13 @@ async function getOem() {
   const yearAmount  = {};
   for (const o of orderRows) {
     if (['proposed', 'quoted', 'cancelled'].includes(o.status)) continue;
+    if ((o.currency || 'KRW') !== 'KRW') continue;   // 매출 합계는 원화만 (USD·CNY는 환율 변환 없이 따로)
     if (!o.order_dt) continue;
     if (o.order_dt >= yearStart) {
-      yearAmount[o.client_id] = (yearAmount[o.client_id] || 0) + (o.total_amount || 0);
+      yearAmount[o.client_id] = (yearAmount[o.client_id] || 0) + Number(o.total_amount || 0);
     }
     if (o.order_dt >= monthStart) {
-      monthAmount[o.client_id] = (monthAmount[o.client_id] || 0) + (o.total_amount || 0);
+      monthAmount[o.client_id] = (monthAmount[o.client_id] || 0) + Number(o.total_amount || 0);
     }
   }
 
@@ -416,7 +417,8 @@ async function getDashboard({ year } = {}) {
   const selYear = Number(year) || thisYear;
   const [shop, oem, rocket, qna] = await Promise.all([
     fetchAll(() => supabase.from('orders').select('order_dt, total_amount, status, channels ( code )').order('id')),
-    fetchAll(() => supabase.from('oem_orders').select('order_dt, total_amount, vat_amount, status').order('id')),
+    // 대시보드 금액은 원화 기준 → USD·CNY 주문은 합계에서 뺀다 (환율 변환 없음)
+    fetchAll(() => supabase.from('oem_orders').select('order_dt, total_amount, vat_amount, status, currency').eq('currency', 'KRW').order('id')),
     fetchAll(() => supabase.from('rocket_pos').select('expected_dt, order_amount, received_amount, status').order('id')),
     supabase.from('product_qnas').select('id', { count: 'exact', head: true }).is('answer_content', null)
   ]);

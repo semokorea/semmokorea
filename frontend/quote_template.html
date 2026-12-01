@@ -120,8 +120,8 @@ tbody td{padding:2mm 3mm;border-bottom:0.3pt solid #ddd;vertical-align:middle}
     </div>
 
     <div class="total-banner">
-      <span class="total-label">합 계 금 액 (부가세 포함)</span>
-      <span class="total-amount">₩ {{grand_total}} 원</span>
+      <span class="total-label">{{total_label}}</span>
+      <span class="total-amount">{{grand_display}}</span>
     </div>
 
     <table>
@@ -130,8 +130,8 @@ tbody td{padding:2mm 3mm;border-bottom:0.3pt solid #ddd;vertical-align:middle}
           <th class="td-no">No.</th>
           <th class="td-name">품목명 / 규격</th>
           <th class="td-qty">수량</th>
-          <th class="td-price">단가 (원)</th>
-          <th class="td-total">금액 (원)</th>
+          <th class="td-price">단가 ({{cur_unit}})</th>
+          <th class="td-total">금액 ({{cur_unit}})</th>
           <th class="td-note">비고</th>
         </tr>
       </thead>
@@ -142,10 +142,10 @@ tbody td{padding:2mm 3mm;border-bottom:0.3pt solid #ddd;vertical-align:middle}
     </table>
 
     <div class="summary-section">
-      <div class="sum-row"><span>공급가액 합계</span><span class="sum-val">{{supply_total}} 원</span></div>
-      <div class="sum-row"><span>부가세 (10%)</span><span class="sum-val">{{vat}} 원</span></div>
+      <div class="sum-row"><span>공급가액 합계</span><span class="sum-val">{{supply_total}}</span></div>
+      {{vat_row}}
       {{shipping_row}}
-      <div class="sum-row total-row"><span>최종 합계 (VAT 포함)</span><span>{{grand_total}} 원</span></div>
+      <div class="sum-row total-row"><span>{{final_label}}</span><span>{{grand_total}}</span></div>
     </div>
 
     <div class="notes-row">

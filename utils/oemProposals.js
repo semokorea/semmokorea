@@ -10,11 +10,12 @@
 // body(저장·수정): { client_id, title, valid_until, notes, items: [{ product_name, quantity, unit_price, features, photos: [{url, path}] }] }
 const crypto = require('crypto');
 const { supabase } = require('./supabase');
+const { normCurrency, roundC, vatOf, toMoney } = require('./money');   // KRW만 부가세 10%, USD·CNY는 부가세 없음·소수점 2자리
 
 const BUCKET = 'oem-proposals';
 const MAX_ITEMS = 5;
 const MAX_PHOTOS = 6;
-const MAX_INT = 2147483647;
+const MAX_AMT = 999999999999;   // NUMERIC(14,2) 한도
 const STATUSES = ['draft', 'sent'];
 
 const kstToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
@@ -41,6 +42,7 @@ function cleanPhotos(list) {
 
 function parseBody(b) {
   if (!b.client_id) return { error: '거래처를 선택하세요.' };
+  const currency = normCurrency(b.currency);
   const valid_until = b.valid_until ? String(b.valid_until).slice(0, 10) : null;
   if (valid_until && !/^\d{4}-\d{2}-\d{2}$/.test(valid_until)) return { error: '유효기간이 올바르지 않습니다.' };
   const title = String(b.title || '').trim().slice(0, 200) || null;
@@ -54,20 +56,20 @@ function parseBody(b) {
     if (!name && !features && !photos.length && !it.quantity && !it.unit_price) continue;   // 빈 제품은 건너뜀
     if (!name) return { error: '제품명이 비어 있는 제품이 있습니다.' };
     if (name.length > 200) return { error: '제품명은 200자 이하로 입력하세요.' };
-    const quantity = toInt(it.quantity), unit_price = toInt(it.unit_price || 0);
+    const quantity = toInt(it.quantity), unit_price = toMoney(it.unit_price || 0, currency);
     if (!(quantity > 0)) return { error: `"${name}" 수량을 1 이상 입력하세요.` };
     if (!(unit_price >= 0)) return { error: `"${name}" 단가가 올바르지 않습니다.` };
     if (features && features.length > 3000) return { error: `"${name}" 제품 특징은 3,000자 이하로 입력하세요.` };
     if (photos.length > MAX_PHOTOS) return { error: `"${name}" 사진은 최대 ${MAX_PHOTOS}장입니다.` };
-    if (quantity * unit_price > MAX_INT) return { error: `"${name}" 금액이 너무 큽니다.` };
-    items.push({ product_name: name, quantity, unit_price, total_price: quantity * unit_price, features, photos });
+    if (quantity * unit_price > MAX_AMT) return { error: `"${name}" 금액이 너무 큽니다.` };
+    items.push({ product_name: name, quantity, unit_price, total_price: roundC(quantity * unit_price, currency), features, photos });
   }
   if (!items.length) return { error: '제품을 1개 이상 입력하세요.' };
   if (items.length > MAX_ITEMS) return { error: `제품은 최대 ${MAX_ITEMS}개까지입니다.` };
-  const total_amount = items.reduce((s, i) => s + i.total_price, 0);
-  const vat_amount = Math.round(total_amount * 0.1);
-  if (total_amount + vat_amount > MAX_INT) return { error: '제안 금액이 너무 큽니다.' };
-  return { client_id: b.client_id, title, valid_until, notes, items, total_amount, vat_amount };
+  const total_amount = roundC(items.reduce((s, i) => s + i.total_price, 0), currency);
+  const vat_amount = vatOf(total_amount, currency);
+  if (total_amount + vat_amount > MAX_AMT) return { error: '제안 금액이 너무 큽니다.' };
+  return { client_id: b.client_id, currency, title, valid_until, notes, items, total_amount, vat_amount };
 }
 
 const orderTitle = (p) => (p.title || (p.items[0].product_name + (p.items.length > 1 ? ` 외 ${p.items.length - 1}종` : ''))).slice(0, 200);
@@ -103,7 +105,7 @@ async function create(req, res) {
   for (let a = 0; a < 3 && !prop; a++) {
     const proposal_no = await nextNo('oem_proposals', 'proposal_no', prefix);
     const { data, error } = await supabase.from('oem_proposals').insert({
-      proposal_no, client_id: p.client_id, status: 'draft', title: p.title, valid_until: p.valid_until, notes: p.notes,
+      proposal_no, client_id: p.client_id, currency: p.currency, status: 'draft', title: p.title, valid_until: p.valid_until, notes: p.notes,
       total_amount: p.total_amount, vat_amount: p.vat_amount
     }).select().single();
     if (!error) prop = data;
@@ -121,7 +123,7 @@ async function create(req, res) {
     for (let a = 0; a < 3 && !order; a++) {
       const order_no = await nextNo('oem_orders', 'order_no', oprefix);
       const { data, error } = await supabase.from('oem_orders').insert({
-        order_no, client_id: p.client_id, status: 'proposed', title: orderTitle(p),
+        order_no, client_id: p.client_id, currency: p.currency, status: 'proposed', title: orderTitle(p),
         total_amount: p.total_amount, vat_amount: p.vat_amount, shipping_fee: 0, order_dt: today, memo: `제안서 ${prop.proposal_no}`
       }).select().single();
       if (!error) order = data;
@@ -150,7 +152,7 @@ async function edit(req, res) {
   if (!old) return res.status(404).json({ error: '제안서를 찾을 수 없습니다.' });
 
   const { data: prop, error } = await supabase.from('oem_proposals').update({
-    client_id: p.client_id, title: p.title, valid_until: p.valid_until, notes: p.notes, total_amount: p.total_amount, vat_amount: p.vat_amount
+    client_id: p.client_id, currency: p.currency, title: p.title, valid_until: p.valid_until, notes: p.notes, total_amount: p.total_amount, vat_amount: p.vat_amount
   }).eq('id', id).select().single();
   if (error) throw new Error(error.message);
   const { error: dErr } = await supabase.from('oem_proposal_items').delete().eq('proposal_id', id);
@@ -165,7 +167,7 @@ async function edit(req, res) {
   if (old.oem_order_id) {
     const { data: o } = await supabase.from('oem_orders').select('id, order_no, status').eq('id', old.oem_order_id).maybeSingle();
     if (o && o.status === 'proposed') {
-      await supabase.from('oem_orders').update({ client_id: p.client_id, title: orderTitle(p), total_amount: p.total_amount, vat_amount: p.vat_amount }).eq('id', o.id);
+      await supabase.from('oem_orders').update({ client_id: p.client_id, currency: p.currency, title: orderTitle(p), total_amount: p.total_amount, vat_amount: p.vat_amount }).eq('id', o.id);
       await supabase.from('oem_order_items').delete().eq('oem_order_id', o.id);
       await supabase.from('oem_order_items').insert(orderItems(o.id, p.items));
     } else if (o) {
@@ -240,22 +242,23 @@ async function adopt(req, res, createQuoteRecord) {
   const over = Array.isArray((req.body || {}).items) ? req.body.items : [];
   const items = [];
   const src = (prop.oem_proposal_items || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const currency = normCurrency(prop.currency);   // 견적서·주문도 제안서와 같은 통화
   for (let i = 0; i < src.length; i++) {
     const it = src[i], o = over[i] || {};
     const quantity = o.quantity != null && o.quantity !== '' ? toInt(o.quantity) : it.quantity;
-    const unit_price = o.unit_price != null && o.unit_price !== '' ? toInt(o.unit_price) : it.unit_price;
+    const unit_price = o.unit_price != null && o.unit_price !== '' ? toMoney(o.unit_price, currency) : Number(it.unit_price);
     if (!(quantity > 0)) return res.status(400).json({ error: `"${it.product_name}" 수량을 1 이상 입력하세요.` });
     if (!(unit_price >= 0)) return res.status(400).json({ error: `"${it.product_name}" 단가가 올바르지 않습니다.` });
-    if (quantity * unit_price > MAX_INT) return res.status(400).json({ error: `"${it.product_name}" 금액이 너무 큽니다.` });
-    items.push({ product_name: it.product_name, quantity, unit_price, total_price: quantity * unit_price });
+    if (quantity * unit_price > MAX_AMT) return res.status(400).json({ error: `"${it.product_name}" 금액이 너무 큽니다.` });
+    items.push({ product_name: it.product_name, quantity, unit_price, total_price: roundC(quantity * unit_price, currency) });
   }
   if (!items.length) return res.status(400).json({ error: '제안서에 제품이 없습니다.' });
-  const total_amount = items.reduce((s2, x) => s2 + x.total_price, 0), vat_amount = Math.round(total_amount * 0.1);
-  if (total_amount + vat_amount > MAX_INT) return res.status(400).json({ error: '견적 금액이 너무 큽니다.' });
+  const total_amount = roundC(items.reduce((s2, x) => s2 + x.total_price, 0), currency), vat_amount = vatOf(total_amount, currency);
+  if (total_amount + vat_amount > MAX_AMT) return res.status(400).json({ error: '견적 금액이 너무 큽니다.' });
   const today = kstToday();
   const valid = new Date(Date.now() + 9 * 3600e3 + 14 * 864e5).toISOString().slice(0, 10);   // 견적 유효기간 기본 2주
   const quote = await createQuoteRecord({
-    client_id: prop.client_id, status: 'draft', valid_until: valid, total_amount, vat_amount,
+    client_id: prop.client_id, currency, status: 'draft', valid_until: valid, total_amount, vat_amount,
     shipping_fee: 0, notes: `제안서 ${prop.proposal_no} 기준`
   }, items, `QT-${today.slice(2, 4)}${today.slice(5, 7)}-`);
 
@@ -268,7 +271,7 @@ async function adopt(req, res, createQuoteRecord) {
       const upd = { memo: `제안서 ${prop.proposal_no} → 견적서 ${quote.quote_no}` };
       if (o.status === 'proposed') {
         // 아직 제안단계면 주문도 견적 수량·금액으로 맞춘다
-        Object.assign(upd, { status: 'quoted', total_amount, vat_amount });
+        Object.assign(upd, { status: 'quoted', currency, total_amount, vat_amount });
         await supabase.from('oem_order_items').delete().eq('oem_order_id', o.id);
         await supabase.from('oem_order_items').insert(orderItems(o.id, items));
       }
@@ -279,7 +282,7 @@ async function adopt(req, res, createQuoteRecord) {
     const oprefix = `OEM-${today.slice(2, 4)}${today.slice(5, 7)}-`;
     const order_no = await nextNo('oem_orders', 'order_no', oprefix);
     const { data: o, error: e } = await supabase.from('oem_orders').insert({
-      order_no, client_id: prop.client_id, status: 'quoted', title: orderTitle({ title: prop.title, items }),
+      order_no, client_id: prop.client_id, currency, status: 'quoted', title: orderTitle({ title: prop.title, items }),
       total_amount, vat_amount, shipping_fee: 0, order_dt: today, memo: `제안서 ${prop.proposal_no} → 견적서 ${quote.quote_no}`
     }).select().single();
     if (e) throw new Error(e.message);

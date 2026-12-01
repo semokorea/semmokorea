@@ -44,8 +44,8 @@
 - 컨테이너는 세션이 끝나면 사라짐 → 작업은 반드시 commit + push
 
 ### ❌ 남은 작업
-1. **쿠팡 Wing 연결 확인 + 서플라이어허브 발주 엑셀 업로드** — 아래 "쇼핑몰 연동 현황" 참고 (에이블리·지그재그는 연동 안 하기로 함)
-2. 자동 수집: **매일 08:00 · 12:00 · 18:00(KST)** Vercel Cron 3개(`vercel.json`, UTC 23·3·9시, Hobby는 예약당 하루 1번·시간대 안에서 최대 59분 지연). 더 자주 하려면 cron-job.org 등이 `/api/cron/sync`를 `Authorization: Bearer <CRON_SECRET>`로 호출
+1. ~~쿠팡 Wing 연결 확인~~ (2026-11-29부터 자동 수집 정상, sync_logs 확인) + **서플라이어허브 발주 엑셀 업로드** — 아래 "쇼핑몰 연동 현황" 참고 (에이블리·지그재그는 연동 안 하기로 함)
+2. 자동 수집: **매일 08:00 · 12:00 · 18:00(KST)** Vercel Cron 3개(`vercel.json`, UTC 23·3·9시, Hobby는 예약당 하루 1번·시간대 안에서 최대 59분 지연). `api/cron/sync.js` 한 번에 **네이버 주문 · 쿠팡 주문 · 네이버 광고 성과(3일)+비즈머니 · 네이버 상품 문의(14일)** 모두 수집 — 2026-12-01 확인: 매일 3번 오류 없이 실행(실제 시각 약 08:16 / 12:00 / 18:45). 새 수집 데이터를 추가하면 이 파일의 Promise.all에 넣을 것. 더 자주 하려면 cron-job.org 등이 `/api/cron/sync`를 `Authorization: Bearer <CRON_SECRET>`로 호출
 3. 수집 속도 개선: 주문 1건당 DB 3회 호출이라 7일치에서 45초 제한에 걸림 → upsert/insert 일괄 처리로 바꿀 것
 4. 초기 비밀번호 변경(admin·manager) 확인, 바탕화면 `클로드코드/PROXY_URL_for_vercel.txt` 삭제 확인
 5. 주문 발송 시 재고 자동 차감(주문 상품 ↔ 등록 상품 매칭 필요), 상품 수정·삭제
@@ -67,7 +67,7 @@
 ### ▶ 쇼핑몰 연동 현황 (2026-11-26)
 **공통 방식**: ① 공식 문서 확보 ② `sync/<채널>.js`를 공식 규격으로 작성 ③ 요청은 `utils/proxy.js`(PROXY_URL)로 ④ Squid `ALLOWED_DOMAINS`에 API 도메인 추가 ⑤ 수집 채널 켜기 ⑥ 1일 수집 → DB 필드 확인. 스토어별 집계표·배송처리는 채널만 들어오면 자동으로 채워짐
 
-**쿠팡 Wing (OPEN API) — 코드 완료, 연결 확인 대기**
+**쿠팡 Wing (OPEN API) — 연결 완료, 자동 수집 중 (2026-11-29~)**
 - `sync/coupang.js`: 공식 문서(developers.coupang.com) 기준. 서명 날짜 yyMMdd'T'HHmmss'Z', v5 ordersheets(상태별·일단위·nextToken), 30일 전체 상태 스캔, 상품준비중 처리 후 송장 업로드, shipmentBoxId는 문자열 유지(2^53 초과)
 - 키 3개(COUPANG_ACCESS_KEY/SECRET_KEY/VENDOR_ID)가 있으면 수집에 자동 포함(SYNC_CHANNELS 불필요). 키 앞뒤 공백 자동 제거, Access/Secret이 바뀌어 저장돼도 자동으로 맞바꿈(Access=36자 UUID)
 - Wing 계정: 업체코드 A01300533, **OPEN API 키 유효기간 2027-05-25** → 그 전에 Wing에서 재발급 후 Vercel 교체 필요

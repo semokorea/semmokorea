@@ -374,11 +374,21 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .ss-lbl { font-size: 10px; fill: var(--text2); text-anchor: middle; } .ss-lbl.peak { font-weight: 700; fill: var(--text); }
 .ss-note { font-size: 11px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
 .ss-sum { font-size: 12px; margin: 2px 0 4px; line-height: 1.6; } .ss-sum b { color: var(--text); }
-.ss-tbl { min-width: 620px; font-size: 12px; } .ss-tbl tr.peak td:first-child { font-weight: 700; } .ss-tbl tr.dim td { color: var(--text3); }
+.tbl.ss-tbl { min-width: 620px; font-size: 12px; } .ss-tbl tr.peak td:first-child { font-weight: 700; } .ss-tbl tr.dim td { color: var(--text3); }
 .ss-tag { font-size: 10px; padding: 0 5px; border-radius: 8px; margin-left: 4px; background: #eef1f5; color: var(--text2); font-weight: 600; }
 .ss-tag.peak { background: var(--green-l); color: #137a4b; }
 .ss-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--text2); margin: 4px 0 2px; } .ss-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .tbl.ss-src { min-width: 0; font-size: 12px; max-width: 520px; } .ss-src i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+/* 휴대폰: 표가 화면 안에 다 들어오게 — 금액은 '만' 단위, 덜 중요한 칸은 숨김(그래프 말풍선에 있음) */
+.ss-short { display: none; }
+@media (max-width: 640px) {
+  .ss-full, .ss-x { display: none; } .ss-short { display: inline; }
+  .tbl.ss-tbl, .tbl.ss-src, .tbl.ss-ptbl { min-width: 0; width: 100%; }
+  .tbl.ss-tbl th, .tbl.ss-tbl td, .tbl.ss-src th, .tbl.ss-src td, .tbl.ss-ptbl th, .tbl.ss-ptbl td { padding-left: 4px; padding-right: 4px; }
+  .ss-tag { margin-left: 2px; padding: 0 4px; }
+}
+.ss-pg { font-size: 10px; color: var(--text3); } .ss-short.ss-pg { display: none; }
+@media (max-width: 640px) { .ss-short.ss-pg { display: block; } }
 .ss-paths { font-size: 11px; color: var(--text2); margin-top: 6px; } .ss-paths summary { cursor: pointer; } .ss-paths table { font-size: 11px; min-width: 0; }
 .dash-ywrap { overflow-x: auto; }
 
@@ -1816,6 +1826,14 @@ async function loadDash(year) {
   if (curUser) renderDash(DATA.dash);
 }
 
+// 그래프 말풍선: 휴대폰은 탭 직후 '마우스 떠남' 이벤트가 따라와서 바로 닫혀 버림 → 터치 직후 0.8초는 무시하고,
+// 그래프 밖을 탭하면 닫는다
+let lastChartTouch = 0;
+const tipTouched = () => Date.now() - lastChartTouch < 800;
+document.addEventListener('touchstart', e => {
+  if (e.target.closest && e.target.closest('.dc-hit')) { lastChartTouch = Date.now(); return; }
+  document.querySelectorAll('.dc-tip').forEach(t => { t.style.display = 'none'; });
+}, { passive: true, capture: true });
 // 금액 짧게: 1.2억 / 3,450만 / 9,800원
 function dashMoney(n) {
   n = Math.round(Number(n) || 0);
@@ -1949,7 +1967,7 @@ function renderDashChart(d) {
     const m = Number(el.dataset.m);
     el.addEventListener('mousemove', e => show(e, m));
     el.addEventListener('touchstart', e => show(e, m), { passive: true });
-    el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    el.addEventListener('mouseleave', () => { if (!tipTouched()) tip.style.display = 'none'; });
   });
 }
 
@@ -1994,6 +2012,8 @@ const INFLOW_SRC = [
   { key: 'pay', label: '네이버페이·MY' },
   { key: 'external', label: '외부 유입·기타' }
 ];
+// 표 금액: PC는 원 단위 전체, 휴대폰은 '만' 단위
+const ssMoney = v => `<span class="ss-full">${won(v)}</span><span class="ss-short">${dashMoney(v)}</span>`;
 function renderSeason(d) {
   const body = document.getElementById('season-body');
   if (!body) return;
@@ -2015,10 +2035,10 @@ function renderSeason(d) {
     `<div class="ss-chart" id="ss-sales"></div>` + srcTable(ms, d.inflow_paths || []) +
     `<div class="ss-h">광고 전환율 <span>· 전환 ÷ 클릭 (네이버 집계)</span></div><div class="ss-chart" id="ss-cvr"></div>` +
     `<div class="ss-h">광고 클릭 <span>· 찾는 사람 수의 참고값 (입찰가·예산 영향도 있음)</span></div><div class="ss-chart" id="ss-clk"></div>` +
-    `<div class="dash-ywrap" style="margin-top:10px"><table class="tbl sum-tbl ss-tbl"><thead><tr><th>월</th><th class="num">주문</th><th class="num">매출</th><th class="num">노출</th><th class="num">클릭</th><th class="num">광고비</th><th class="num">전환</th><th class="num">전환율</th></tr></thead><tbody>` +
-    ms.filter(m => !m.future).map(m => `<tr class="${m.tag === '성수기' ? 'peak' : ''}${m.partial ? ' dim' : ''}"><td>${m.label}${m.tag ? `<span class="ss-tag${m.tag === '성수기' ? ' peak' : ''}">${m.tag}</span>` : ''}${m.partial ? ' <span style="font-size:10px">(진행 중)</span>' : ''}</td>` +
-      `<td class="num">${won(m.orders)}</td><td class="num">${won(m.sales)}</td><td class="num">${m.ad_days ? won(m.imp) : '-'}</td><td class="num">${m.ad_days ? won(m.clk) : '-'}</td>` +
-      `<td class="num">${m.ad_days ? won(m.cost) : '-'}</td><td class="num">${m.ad_days ? (+m.conv).toFixed(0) : '-'}</td><td class="num">${m.cvr != null ? pct(m.cvr) : '-'}</td></tr>`).join('') +
+    `<div class="dash-ywrap" style="margin-top:10px"><table class="tbl sum-tbl ss-tbl"><thead><tr><th>월</th><th class="num">주문</th><th class="num">매출</th><th class="num ss-x">노출</th><th class="num">클릭</th><th class="num ss-x">광고비</th><th class="num ss-x">전환</th><th class="num">전환율</th></tr></thead><tbody>` +
+    ms.filter(m => !m.future).map(m => `<tr class="${m.tag === '성수기' ? 'peak' : ''}${m.partial ? ' dim' : ''}"><td>${m.label}${m.tag ? `<span class="ss-tag${m.tag === '성수기' ? ' peak' : ''}">${m.tag}</span>` : ''}${m.partial ? ' <span style="font-size:10px">(진행중)</span>' : ''}</td>` +
+      `<td class="num">${won(m.orders)}</td><td class="num">${ssMoney(m.sales)}</td><td class="num ss-x">${m.ad_days ? won(m.imp) : '-'}</td><td class="num">${m.ad_days ? won(m.clk) : '-'}</td>` +
+      `<td class="num ss-x">${m.ad_days ? won(m.cost) : '-'}</td><td class="num ss-x">${m.ad_days ? (+m.conv).toFixed(0) : '-'}</td><td class="num">${m.cvr != null ? pct(m.cvr) : '-'}</td></tr>`).join('') +
     `</tbody></table></div>` +
     `<div class="ss-note">· 성수기·비수기는 다 끝난 달 중 매출 상위·하위 3개월이에요. 이번 달은 진행 중이라 빼요.<br>` +
     `· 광고 전환율은 네이버 광고가 센 값이라 장바구니 담기 등이 섞이고, 전환 추적 설정이 바뀐 달은 크게 달라질 수 있어요 — 성수기 판단은 매출로 하세요.` +
@@ -2036,11 +2056,11 @@ function srcTable(ms, paths) {
   ms.forEach(m => INFLOW_SRC.forEach(x => { const v = m.by_src?.[x.key]; if (v) { by[x.key].orders += v.orders; by[x.key].sales += v.sales; tot.orders += v.orders; tot.sales += v.sales; } }));
   if (!tot.sales) return '';
   const lbl = Object.fromEntries(INFLOW_SRC.map(x => [x.key, x.label]));
-  return `<div class="dash-ywrap" style="margin-top:8px"><table class="tbl sum-tbl ss-src"><thead><tr><th>유입 경로 (올해 합계)</th><th class="num">주문</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>` +
-    INFLOW_SRC.map(x => `<tr><td><i style="background:var(--in-${x.key})"></i>${x.label}</td><td class="num">${won(by[x.key].orders)}</td><td class="num">${won(by[x.key].sales)}</td><td class="num">${Math.round(by[x.key].sales / tot.sales * 100)}%</td></tr>`).join('') +
+  return `<div class="dash-ywrap" style="margin-top:8px"><table class="tbl sum-tbl ss-src"><thead><tr><th>유입 경로 (올해)</th><th class="num">주문</th><th class="num">매출</th><th class="num">비중</th></tr></thead><tbody>` +
+    INFLOW_SRC.map(x => `<tr><td><i style="background:var(--in-${x.key})"></i>${x.label}</td><td class="num">${won(by[x.key].orders)}</td><td class="num">${ssMoney(by[x.key].sales)}</td><td class="num">${Math.round(by[x.key].sales / tot.sales * 100)}%</td></tr>`).join('') +
     `</tbody></table></div>` +
-    (paths.length ? `<details class="ss-paths"><summary>네이버가 기록한 원래 유입 경로 ${paths.length}가지 보기</summary><div class="dash-ywrap"><table class="tbl sum-tbl"><thead><tr><th>네이버 유입경로</th><th>그룹</th><th class="num">주문</th><th class="num">매출</th></tr></thead><tbody>` +
-      paths.map(p => `<tr><td>${esc(p.path)}</td><td>${lbl[p.group] || p.group}</td><td class="num">${won(p.orders)}</td><td class="num">${won(p.sales)}</td></tr>`).join('') + `</tbody></table></div></details>` : '');
+    (paths.length ? `<details class="ss-paths"><summary>네이버가 기록한 원래 유입 경로 ${paths.length}가지 보기</summary><div class="dash-ywrap"><table class="tbl sum-tbl ss-ptbl"><thead><tr><th>네이버 유입경로</th><th class="ss-x">그룹</th><th class="num">주문</th><th class="num">매출</th></tr></thead><tbody>` +
+      paths.map(p => `<tr><td style="word-break:keep-all">${esc(p.path)}<span class="ss-pg ss-short">${lbl[p.group] || p.group}</span></td><td class="ss-x">${lbl[p.group] || p.group}</td><td class="num">${won(p.orders)}</td><td class="num">${ssMoney(p.sales)}</td></tr>`).join('') + `</tbody></table></div></details>` : '');
 }
 // 월별 그래프 한 개: bar(막대, 성수기 강조) 또는 line(꺾은선). 축 하나, 마우스/터치 → 그 달 숫자
 function seasonChart(id, ms, val, kind, tipHtml, fmt, plain = false) {
@@ -2100,7 +2120,7 @@ function seasonChart(id, ms, val, kind, tipHtml, fmt, plain = false) {
       tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), rect.width - tip.offsetWidth) + 'px'; tip.style.top = '0px';
     };
     el.addEventListener('mousemove', showTip); el.addEventListener('touchstart', showTip, { passive: true });
-    el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    el.addEventListener('mouseleave', () => { if (!tipTouched()) tip.style.display = 'none'; });
   });
 }
 function setAdsDays(d) {
@@ -2279,7 +2299,7 @@ function renderAdsChart(d) {
       tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), rect.width - tip.offsetWidth) + 'px'; tip.style.top = '0px';
     };
     el.addEventListener('mousemove', show); el.addEventListener('touchstart', show, { passive: true });
-    el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+    el.addEventListener('mouseleave', () => { if (!tipTouched()) tip.style.display = 'none'; });
   });
 }
 

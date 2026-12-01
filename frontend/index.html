@@ -4647,7 +4647,7 @@ async function onStatementClick() {
   }
 }
 
-// 거래명세서 PDF: statement_template.html을 채워 인쇄
+// 거래명세서: 견적서와 동일한 공유 플로우(JPG + PDF 생성 → 보내기 시트)
 let statementTplCache = null;
 async function printStatement(id) {
   const q = (DATA.oem?.quotes || []).find(x => x.id === id);
@@ -4685,22 +4685,34 @@ async function printStatement(id) {
     let html = tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : ''));
     html = html.replace(/<div class="stamp">[\s\S]*?<div class="stamp-in">직인<\/div>\s*<\/div>\s*<\/div>/,
       `<img src="${new URL('stamp_semockorea.png', location.href)}" alt="직인" style="width:28mm;height:28mm;opacity:.9">`);
-    html = html.replace('<head>',`<head><title>${esc(q.statement_no)}_${esc(client.name || '')}</title><style>@page{size:A4;margin:0}</style>`);
 
-    let frame = document.getElementById('quote-print-frame');
-    if (frame) frame.remove();
-    frame = document.createElement('iframe');
-    frame.id = 'quote-print-frame';
-    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-    document.body.appendChild(frame);
-    frame.srcdoc = html;
-    frame.onload = () => {
-      const img = frame.contentDocument.querySelector('img');
-      const go = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
-      if (img && !img.complete) { img.onload = go; img.onerror = go; } else go();
-    };
-    document.getElementById('m-pdf-msg').style.display = 'block';
+    const baseName = `${q.statement_no}_${client.name || '거래명세서'}`.replace(/[\\/:*?"<>|]/g, '_');
+    const btn = document.getElementById('qv-stmt-btn');
+    const btnLabel = btn ? btn.textContent : '';
+    const msg = document.getElementById('m-pdf-msg');
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    if (msg) { msg.textContent = '거래명세서 PDF와 이미지를 만드는 중입니다…'; msg.style.display = 'block'; }
+    try {
+      await Promise.all([
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+      ]);
+      const canvas = await renderQuoteCanvas(html);
+      const img = await canvasJpg(canvas, baseName + '.jpg');
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      if (msg) msg.style.display = 'none';
+      openSendSheet({
+        title: `거래명세서 ${q.statement_no} 보내기`,
+        pdf: new File([pdf.output('blob')], baseName + '.pdf', { type: 'application/pdf' }),
+        images: [img]
+      });
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
+    }
   } catch (e) {
+    const msg = document.getElementById('m-pdf-msg');
+    if (msg) msg.style.display = 'none';
     alert('거래명세서 PDF 생성 실패: ' + e.message);
   }
 }

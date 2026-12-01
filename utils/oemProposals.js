@@ -5,7 +5,7 @@
 // PATCH  /api/oem/quotes?type=proposal&id=...          — 상태 변경 { status: 'draft'|'sent' }
 // DELETE /api/oem/quotes?type=proposal&id=...          — 삭제 (연결 주문이 아직 제안단계면 같이 삭제, 사진도 삭제)
 // POST   /api/oem/quotes?type=proposal&action=photo    — 사진 1장 올리기 { data: 'data:image/jpeg;base64,...' } → { url, path }
-// POST   /api/oem/quotes?type=proposal&action=adopt&id=... — 채택: 같은 품목·수량·단가로 견적서를 만들고 주문을 '견적서발행'으로
+// POST   /api/oem/quotes?type=proposal&action=adopt&id=... { items?: [{ quantity, unit_price }] } — 채택: 품목은 그대로, 수량·단가는 채택 창에서 고친 값으로 견적서를 만들고 주문을 '견적서발행'으로
 //
 // body(저장·수정): { client_id, title, valid_until, notes, items: [{ product_name, quantity, unit_price, features, photos: [{url, path}] }] }
 const crypto = require('crypto');
@@ -236,13 +236,26 @@ async function adopt(req, res, createQuoteRecord) {
   if (!prop) return res.status(404).json({ error: '제안서를 찾을 수 없습니다.' });
   if (prop.status === 'adopted' && prop.quotation_id) return res.status(200).json({ quote_id: prop.quotation_id, already: true });
 
-  const items = (prop.oem_proposal_items || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-    .map(it => ({ product_name: it.product_name, quantity: it.quantity, unit_price: it.unit_price, total_price: it.total_price }));
+  // 채택할 때 품목별 수량·단가를 바꿀 수 있다: body.items[i] = { quantity, unit_price } (제안서 품목 순서대로, 없으면 제안서 값)
+  const over = Array.isArray((req.body || {}).items) ? req.body.items : [];
+  const items = [];
+  const src = (prop.oem_proposal_items || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  for (let i = 0; i < src.length; i++) {
+    const it = src[i], o = over[i] || {};
+    const quantity = o.quantity != null && o.quantity !== '' ? toInt(o.quantity) : it.quantity;
+    const unit_price = o.unit_price != null && o.unit_price !== '' ? toInt(o.unit_price) : it.unit_price;
+    if (!(quantity > 0)) return res.status(400).json({ error: `"${it.product_name}" 수량을 1 이상 입력하세요.` });
+    if (!(unit_price >= 0)) return res.status(400).json({ error: `"${it.product_name}" 단가가 올바르지 않습니다.` });
+    if (quantity * unit_price > MAX_INT) return res.status(400).json({ error: `"${it.product_name}" 금액이 너무 큽니다.` });
+    items.push({ product_name: it.product_name, quantity, unit_price, total_price: quantity * unit_price });
+  }
   if (!items.length) return res.status(400).json({ error: '제안서에 제품이 없습니다.' });
+  const total_amount = items.reduce((s2, x) => s2 + x.total_price, 0), vat_amount = Math.round(total_amount * 0.1);
+  if (total_amount + vat_amount > MAX_INT) return res.status(400).json({ error: '견적 금액이 너무 큽니다.' });
   const today = kstToday();
   const valid = new Date(Date.now() + 9 * 3600e3 + 14 * 864e5).toISOString().slice(0, 10);   // 견적 유효기간 기본 2주
   const quote = await createQuoteRecord({
-    client_id: prop.client_id, status: 'draft', valid_until: valid, total_amount: prop.total_amount, vat_amount: prop.vat_amount,
+    client_id: prop.client_id, status: 'draft', valid_until: valid, total_amount, vat_amount,
     shipping_fee: 0, notes: `제안서 ${prop.proposal_no} 기준`
   }, items, `QT-${today.slice(2, 4)}${today.slice(5, 7)}-`);
 
@@ -253,7 +266,12 @@ async function adopt(req, res, createQuoteRecord) {
     if (o) {
       orderId = o.id;
       const upd = { memo: `제안서 ${prop.proposal_no} → 견적서 ${quote.quote_no}` };
-      if (o.status === 'proposed') upd.status = 'quoted';
+      if (o.status === 'proposed') {
+        // 아직 제안단계면 주문도 견적 수량·금액으로 맞춘다
+        Object.assign(upd, { status: 'quoted', total_amount, vat_amount });
+        await supabase.from('oem_order_items').delete().eq('oem_order_id', o.id);
+        await supabase.from('oem_order_items').insert(orderItems(o.id, items));
+      }
       await supabase.from('oem_orders').update(upd).eq('id', o.id);
     }
   }
@@ -262,7 +280,7 @@ async function adopt(req, res, createQuoteRecord) {
     const order_no = await nextNo('oem_orders', 'order_no', oprefix);
     const { data: o, error: e } = await supabase.from('oem_orders').insert({
       order_no, client_id: prop.client_id, status: 'quoted', title: orderTitle({ title: prop.title, items }),
-      total_amount: prop.total_amount, vat_amount: prop.vat_amount, shipping_fee: 0, order_dt: today, memo: `제안서 ${prop.proposal_no} → 견적서 ${quote.quote_no}`
+      total_amount, vat_amount, shipping_fee: 0, order_dt: today, memo: `제안서 ${prop.proposal_no} → 견적서 ${quote.quote_no}`
     }).select().single();
     if (e) throw new Error(e.message);
     orderId = o.id;

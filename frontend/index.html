@@ -516,6 +516,16 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .add-item-btn { width: 100%; padding: 9px; border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; color: var(--gray); font-size: 13px; cursor: pointer; font-family: inherit; margin-bottom: 10px; transition: all .12s; }
 .add-item-btn:active { border-color: var(--green); color: var(--green); background: var(--green-l); }
 .pp-sheet { max-width: 680px; }
+.ad-desc { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+.ad-row { border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
+.ad-name { font-size: 13px; font-weight: 600; margin-bottom: 6px; } .ad-name b { color: var(--green); }
+.ad-name span { display: block; font-size: 11px; font-weight: 400; color: var(--text3); margin-top: 1px; }
+.ad-in { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+.ad-in label { font-size: 11px; color: var(--text2); font-weight: 600; display: flex; flex-direction: column; gap: 3px; }
+.ad-in input { width: 100%; padding: 9px 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 16px; font-family: inherit; text-align: right; }
+.ad-in input:focus { outline: none; border-color: var(--green); }
+.ad-qty { background: #fffbea; border-color: #f2d27a !important; }
+.ad-amt { font-size: 13px; font-weight: 700; color: var(--green); padding-bottom: 10px; min-width: 84px; text-align: right; }
 .sd-prev { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
 .sd-prev img { height: 190px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
 .sd-lbl { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
@@ -1370,6 +1380,28 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <button class="btn" onclick="closeModal('m-proposal-view');openProposalModal(currentProposalId)">수정</button>
       <button class="btn btn-amber" id="pv-pdf-btn" onclick="printProposal(currentProposalId)">PDF·이미지 보내기</button>
       <button class="btn btn-green" id="pv-adopt-btn" onclick="adoptProposal()">채택 → 견적서</button>
+    </div>
+  </div>
+</div>
+
+<!-- 제안서 채택: 견적서로 넘길 수량·단가 확정 -->
+<div class="modal-back" id="m-adopt" onclick="if(event.target===this)closeModal('m-adopt')">
+  <div class="modal-sheet modal-pc">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title" id="ad-title">채택 → 견적서 만들기</div>
+      <div class="ad-desc">제안서 품목 그대로 견적서를 만들어요. <b>실제 주문 수량</b>(필요하면 단가도)을 확인하고 고쳐 주세요.</div>
+      <div id="ad-items"></div>
+      <div class="quote-sum" style="margin-top:10px">
+        <div class="qsum-row"><span>공급가액</span><span id="ad-supply">0원</span></div>
+        <div class="qsum-row"><span>부가세 10%</span><span id="ad-vat">0원</span></div>
+        <div class="qsum-total"><span>견적 합계 (VAT포함)</span><span id="ad-total">0원</span></div>
+      </div>
+      <div id="ad-err" style="font-size:12px;color:var(--red);min-height:16px;margin-top:6px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('m-adopt')">취소</button>
+      <button class="btn btn-green" id="ad-btn" onclick="confirmAdopt()">견적서 만들기</button>
     </div>
   </div>
 </div>
@@ -3702,7 +3734,7 @@ function ppAddProduct(it = {}, focus = false) {
   document.getElementById('pp-items').appendChild(div);
   div.querySelector('.pp-pname').value = it.product_name || '';
   div.querySelector('.pp-price').value = it.unit_price ?? '';
-  div.querySelector('.pp-qty').value = it.quantity ?? '';
+  div.querySelector('.pp-qty').value = it.quantity ?? 1;   // 제안 단계는 보통 1개 기준 단가 → 채택할 때 실제 수량으로
   div.querySelector('.pp-feat').value = it.features || '';
   ppFeatCount(div.querySelector('.pp-feat'));
   ppRenderPhotos(key);
@@ -3886,22 +3918,51 @@ async function deleteProposal() {
     if (r.orderNote) alert(r.orderNote);
   } catch (e) { if (e.message !== '401') alert('삭제 실패: ' + e.message); }
 }
-// 채택: 같은 제품·수량·단가로 견적서를 만들고(주문은 '견적서발행'으로), 바로 견적서 수정 화면을 연다
-async function adoptProposal() {
+// 채택: 먼저 품목별 수량·단가를 확정하는 창 → 그 값으로 견적서를 만들고(주문은 '견적서발행'으로), 견적서 수정 화면을 연다
+function adoptProposal() {
   const p = (DATA.oem?.proposals || []).find(x => x.id === currentProposalId);
   if (!p) return;
-  if (!confirm(`${p.oem_clients?.name || ''} 제안서 ${p.proposal_no}가 채택됐나요?\n\n같은 제품·수량·단가로 견적서를 만들고, 주문관리 주문을 '견적서발행'으로 넘깁니다.`)) return;
-  const btn = document.getElementById('pv-adopt-btn');
+  const items = (p.oem_proposal_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+  document.getElementById('ad-title').textContent = `채택 → 견적서 만들기 · ${p.oem_clients?.name || ''}`;
+  document.getElementById('ad-items').innerHTML = items.map((it, i) => `<div class="ad-row">
+      <div class="ad-name"><b>${i + 1}.</b> ${esc(it.product_name)}<span>제안: 단가 ${won(it.unit_price)}원 × ${won(it.quantity)}개</span></div>
+      <div class="ad-in"><label>견적 수량<input type="number" inputmode="numeric" min="1" class="ad-qty" value="${it.quantity}" oninput="adCalc()"></label>
+        <label>단가 (원)<input type="number" inputmode="numeric" min="0" class="ad-price" value="${it.unit_price}" oninput="adCalc()"></label>
+        <div class="ad-amt">0원</div></div></div>`).join('');
+  document.getElementById('ad-err').textContent = '';
+  adCalc();
+  openModal('m-adopt');
+  setTimeout(() => document.querySelector('#ad-items .ad-qty')?.select(), 300);
+}
+function adCalc() {
+  let sup = 0;
+  document.querySelectorAll('#ad-items .ad-row').forEach(r => {
+    const a = (parseInt(r.querySelector('.ad-qty').value) || 0) * (parseInt(r.querySelector('.ad-price').value) || 0);
+    r.querySelector('.ad-amt').textContent = won(a) + '원'; sup += a;
+  });
+  const vat = Math.round(sup * 0.1);
+  document.getElementById('ad-supply').textContent = won(sup) + '원';
+  document.getElementById('ad-vat').textContent = won(vat) + '원';
+  document.getElementById('ad-total').textContent = won(sup + vat) + '원';
+}
+async function confirmAdopt() {
+  const p = (DATA.oem?.proposals || []).find(x => x.id === currentProposalId);
+  if (!p) return;
+  const items = [...document.querySelectorAll('#ad-items .ad-row')].map(r => ({ quantity: parseInt(r.querySelector('.ad-qty').value) || 0, unit_price: parseInt(r.querySelector('.ad-price').value) || 0 }));
+  const err = document.getElementById('ad-err');
+  if (items.some(i => i.quantity < 1)) { err.textContent = '견적 수량을 1 이상 입력하세요.'; return; }
+  if (items.some(i => i.unit_price < 0)) { err.textContent = '단가가 올바르지 않습니다.'; return; }
+  const btn = document.getElementById('ad-btn');
   btn.disabled = true; btn.textContent = '만드는 중…';
   try {
-    const r = await proposalAction('POST', '&action=adopt&id=' + encodeURIComponent(p.id));
-    closeModal('m-proposal-view');
+    const r = await proposalAction('POST', '&action=adopt&id=' + encodeURIComponent(p.id), { items });
+    closeModal('m-adopt'); closeModal('m-proposal-view');
     await loadData('oem'); renderOem(DATA.oem);
     switchMain('oem'); oemTab('quote');
-    alert(`견적서 ${r.quote_no || ''}를 만들었어요.\n내용을 확인하고, 필요하면 고친 뒤 저장 → PDF로 보내세요.`);
+    alert(`견적서 ${r.quote_no || ''}를 만들었어요.\n주문관리 주문도 '견적서발행'으로 넘어가고 금액이 맞춰졌어요.\n내용을 확인하고 저장 → 보내기 하세요.`);
     openQuoteModal(r.quote_id);
-  } catch (e) { if (e.message !== '401') alert('채택 처리 실패: ' + e.message); }
-  finally { btn.disabled = false; btn.textContent = '채택 → 견적서'; }
+  } catch (e) { if (e.message !== '401') err.textContent = '채택 처리 실패: ' + e.message; }
+  finally { btn.disabled = false; btn.textContent = '견적서 만들기'; }
 }
 
 // ── PDF: 1쪽 표지(받는 회사·우리 회사·직인·제품 요약·합계) + 제품마다 1쪽(사진·특징) ──

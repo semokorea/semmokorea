@@ -5646,9 +5646,11 @@ function refreshStatementUI(q) {
     btn.textContent = '거래명세서 발행';
     btn.style.display = '';
   } else {
-    box.innerHTML = '거래명세서는 <b>발송완료</b> 또는 <b>확정</b> 상태의 견적서에서 발행됩니다.';
+    // 작성중이어도 버튼은 보여 줌 — 누르면 '발송완료'로 바꾼 뒤 발행
+    box.innerHTML = '지금은 <b>작성중</b>이에요. [거래명세서 발행]을 누르면 견적서를 <b>발송완료</b>로 바꾸고 바로 발행해요.';
     box.style.display = 'block';
-    btn.style.display = 'none';
+    btn.textContent = '거래명세서 발행';
+    btn.style.display = '';
   }
 }
 
@@ -5656,11 +5658,20 @@ async function onStatementClick() {
   const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
   if (!q) return;
   if (q.statement_no) { printStatement(q.id); return; }
-  if (!confirm(`거래명세서를 발행하시겠습니까?\n\n발행 후 번호는 변경되지 않으며, 바로 PDF 다운로드가 열립니다.`)) return;
+  const isDraft = q.status === 'draft';
+  if (!confirm(`거래명세서를 발행하시겠습니까?\n\n${isDraft ? '견적서가 작성중이라 먼저 \'발송완료\'로 바꿔요.\n' : ''}발행 후 번호는 변경되지 않으며, 바로 PDF 다운로드가 열립니다.`)) return;
   const btn = document.getElementById('qv-stmt-btn');
   btn.disabled = true;
   btn.textContent = '발행 중…';
   try {
+    if (isDraft) {   // 서버는 작성중 견적서의 명세서 발행을 막으므로 먼저 발송완료로
+      const sr = await apiFetch('/oem/quotes?id=' + encodeURIComponent(q.id), { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) });
+      const sj = await sr.json().catch(() => ({}));
+      if (sr.status === 401) { closeModal('m-quote-view'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+      if (!sr.ok) throw new Error(sj.error || sr.status);
+      q.status = 'sent';
+      const sel = document.getElementById('qv-status'); if (sel) sel.value = 'sent';
+    }
     const res = await apiFetch('/oem/quotes?id=' + encodeURIComponent(q.id), { method: 'PATCH', body: JSON.stringify({ issue_statement: true }) });
     const r = await res.json().catch(() => ({}));
     if (res.status === 401) { closeModal('m-quote-view'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }

@@ -708,6 +708,11 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .modal-footer .btn { flex: 1; }
 #m-quote-view .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; flex-wrap: wrap; row-gap: 6px; }
 #m-quote-view .modal-footer .btn { white-space: nowrap; padding-left: 6px; padding-right: 6px; min-width: 0; font-size: 12px; }
+/* 견적서 작성 창: 취소·임시저장·저장·저장 후 보내기 4개 */
+#m-quote .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; }
+#m-quote .modal-footer .btn { white-space: nowrap; padding-left: 4px; padding-right: 4px; min-width: 0; }
+#m-quote .modal-footer .btn:first-child { flex: 0.7; }
+#m-quote .modal-footer .btn:last-child { flex: 1.4; }
 /* 모바일에서는 버튼 5개가 한 줄에 다 안 들어가서 3+2 레이아웃으로 접음 */
 @media (max-width: 640px) {
   #m-quote-view .modal-footer .btn { flex: 1 1 calc(33.333% - 4px); margin-right: 0 !important; }
@@ -1479,6 +1484,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('m-quote')">취소</button>
       <button class="btn qt-save" onclick="saveQuote(false)">임시저장</button>
+      <button class="btn btn-green qt-save" onclick="saveQuote('save')">저장</button>
       <button class="btn btn-amber qt-save" onclick="saveQuote(true)">저장 후 보내기</button>
     </div>
   </div>
@@ -4655,8 +4661,13 @@ function openQuoteModal(id) {
   const q = id ? (DATA.oem?.quotes || []).find(x => x.id === id) : null;
   editingQuoteId = q ? q.id : null;
   document.getElementById('qt-title').textContent = q ? `견적서 수정 — ${q.quote_no}` : '견적서 작성';
-  const [btnSave, btnPdf] = document.querySelectorAll('.qt-save');
-  btnSave.textContent = q ? '수정 저장' : '임시저장';
+  const [btnSave, btnSent, btnPdf] = document.querySelectorAll('.qt-save');
+  // 새 견적서·작성중 견적서: 임시저장(작성중) / 저장(발송완료) / 저장 후 보내기
+  // 이미 발송완료·확정된 견적서 수정: 수정 저장 / 저장 후 보내기 (상태는 그대로)
+  const done = q && q.status !== 'draft';
+  btnSave.textContent = done ? '수정 저장' : '임시저장';
+  btnSent.textContent = '저장';
+  btnSent.style.display = done ? 'none' : '';
   btnPdf.textContent = '저장 후 보내기';
 
   document.getElementById('qt-cur').innerHTML = curOptions(curCode(q?.currency));
@@ -4710,7 +4721,10 @@ async function deleteQuote() {
   }
 }
 
+// thenPdf: false = 임시저장(작성중) / 'save' = 저장(발송완료로 저장하고 견적서 보기 열기) / true = 저장 후 보내기(PDF·이미지)
 async function saveQuote(thenPdf) {
+  const asSent = thenPdf === 'save';
+  if (asSent) thenPdf = false;
   const err = document.getElementById('qt-err');
   const items = itemsRead('m');
   const body = {
@@ -4719,7 +4733,7 @@ async function saveQuote(thenPdf) {
     shipping_fee: parseFloat(document.getElementById('m-ship').value) || 0,
     currency:     ITEM_LISTS.m.cur(),
     notes:        document.getElementById('qt-notes').value.trim(),
-    status:       'draft',
+    status:       asSent ? 'sent' : 'draft',
     items
   };
   if (!body.client_id) { err.textContent = '먼저 거래처를 등록하세요. (OEM 사업 → 거래처)'; return; }
@@ -4735,6 +4749,12 @@ async function saveQuote(thenPdf) {
     const r = await res.json().catch(() => ({}));
     if (res.status === 401) { closeModal('m-quote'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
     if (!res.ok) { err.textContent = r.error || ('저장 실패 (' + res.status + ')'); return; }
+    // 수정(PUT)은 상태를 바꾸지 않으므로, 작성중 견적서를 '저장'하면 발송완료로 따로 바꿈
+    const wasId = editingQuoteId;
+    if (asSent && wasId) {
+      const cur = (DATA.oem?.quotes || []).find(x => x.id === wasId);
+      if (cur && cur.status === 'draft') await apiFetch('/oem/quotes?id=' + encodeURIComponent(wasId), { method: 'PATCH', body: JSON.stringify({ status: 'sent' }) }).catch(() => {});
+    }
     closeModal('m-quote');
     editingQuoteId = null;
     await loadData('oem');
@@ -4743,6 +4763,7 @@ async function saveQuote(thenPdf) {
     if (r.warning) alert(r.warning);
     if (r.orderNote) alert('견적서를 수정했습니다.\n' + r.orderNote);
     if (thenPdf) { openQuote(r.id); printQuote(r.id); }
+    else if (asSent) openQuote(r.id || wasId);   // 저장 → 견적서 보기 (여기서 거래명세서 발행·PDF)
   } catch (e) {
     err.textContent = '서버에 연결할 수 없습니다.';
   } finally {

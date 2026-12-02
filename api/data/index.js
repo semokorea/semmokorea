@@ -714,20 +714,20 @@ async function getAdsMonthly({ year } = {}) {
 async function getCardSales() {
   const today = kstDate(), year = today.slice(0, 4), month = today.slice(0, 7);
   const [rows, recent] = await Promise.all([
-    fetchAll(() => supabase.from('card_sales').select('sale_date, card_company, amount, is_cancel, upload_id, file_name, uploaded_at').gte('sale_date', `${Number(year) - 1}-01-01`).order('id')),
-    supabase.from('card_sales').select('id, sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel').order('sale_date', { ascending: false }).order('sale_time', { ascending: false }).limit(100)
+    fetchAll(() => supabase.from('card_sales').select('sale_date, card_company, amount, is_cancel, tx_count, upload_id, file_name, uploaded_at').gte('sale_date', `${Number(year) - 1}-01-01`).order('id')),
+    supabase.from('card_sales').select('id, sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel, tx_count, is_summary').order('sale_date', { ascending: false }).order('sale_time', { ascending: false }).limit(100)
   ]);
   check(rows.error); check(recent.error);
   const months = {}, days = {}, byCompany = {}, uploads = {};
   const since = kstDate(-59);
   let lastDate = null;
   for (const r of rows.data || []) {
-    const amt = Number(r.amount || 0), d = String(r.sale_date).slice(0, 10);
+    const amt = Number(r.amount || 0), d = String(r.sale_date).slice(0, 10), n = Number(r.tx_count || 1);   // 일별 합계 줄은 여러 건
     if (!lastDate || d > lastDate) lastDate = d;
-    if (d.startsWith(year)) { const m = (months[d.slice(0, 7)] ||= { month: d.slice(0, 7), amount: 0, count: 0, cancels: 0 }); m.amount += amt; if (r.is_cancel) m.cancels++; else m.count++; }
-    if (d >= since) { const x = (days[d] ||= { date: d, amount: 0, count: 0 }); x.amount += amt; if (!r.is_cancel) x.count++; }
-    if (d.startsWith(month)) { const c = (byCompany[r.card_company || '기타'] ||= { company: r.card_company || '기타', amount: 0, count: 0 }); c.amount += amt; if (!r.is_cancel) c.count++; }
-    if (r.upload_id) { const u = (uploads[r.upload_id] ||= { upload_id: r.upload_id, file_name: r.file_name, uploaded_at: r.uploaded_at, rows: 0, amount: 0, from: d, to: d }); u.rows++; u.amount += amt; if (d < u.from) u.from = d; if (d > u.to) u.to = d; }
+    if (d.startsWith(year)) { const m = (months[d.slice(0, 7)] ||= { month: d.slice(0, 7), amount: 0, count: 0, cancels: 0 }); m.amount += amt; if (r.is_cancel) m.cancels += n; else m.count += n; }
+    if (d >= since) { const x = (days[d] ||= { date: d, amount: 0, count: 0 }); x.amount += amt; if (!r.is_cancel) x.count += n; }
+    if (d.startsWith(month)) { const c = (byCompany[r.card_company || '기타'] ||= { company: r.card_company || '기타', amount: 0, count: 0 }); c.amount += amt; if (!r.is_cancel) c.count += n; }
+    if (r.upload_id) { const u = (uploads[r.upload_id] ||= { upload_id: r.upload_id, file_name: r.file_name, uploaded_at: r.uploaded_at, rows: 0, amount: 0, from: d, to: d }); u.rows += n; u.amount += amt; if (d < u.from) u.from = d; if (d > u.to) u.to = d; }
   }
   const sum = list => list.reduce((s2, x) => s2 + x.amount, 0);
   return {
@@ -743,7 +743,8 @@ async function getCardSales() {
   };
 }
 
-// POST action=card_sales_save { file_name, rows: [{ sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel }] }
+// POST action=card_sales_save { file_name, rows: [{ sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel, tx_count?, summary? }] }
+// summary=true 줄은 여신협회 '일별 승인내역'(하루 합계)에서 온 것: 같은 날·카드사를 다시 올리면 최신 값으로 덮어씀
 // 화면이 엑셀에서 읽어 정리한 줄을 받는다. 같은 거래(일자|시간|카드사|승인번호|금액)는 다시 올려도 한 번만 저장
 async function saveCardSales({ file_name, rows } = {}) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('저장할 카드 매출이 없습니다');
@@ -760,22 +761,37 @@ async function saveCardSales({ file_name, rows } = {}) {
     const sale_time = String(r.sale_time || '').replace(/[^0-9:]/g, '').slice(0, 8) || null;
     const card_company = String(r.card_company || '').trim().slice(0, 40) || null;
     const approval_no = String(r.approval_no || '').trim().slice(0, 40) || null;
-    const dedupe_key = [sale_date, sale_time || '', card_company || '', approval_no || '', signed].join('|');
+    const summary = !!r.summary;
+    const tx_count = Math.max(0, Math.min(100000, parseInt(r.tx_count, 10) || 1));
+    const dedupe_key = summary ? [sale_date, 'daily', card_company || '전체', is_cancel ? 'C' : 'A'].join('|')
+      : [sale_date, sale_time || '', card_company || '', approval_no || '', signed].join('|');
     if (keys.has(dedupe_key)) { dupInFile++; continue; }
     keys.add(dedupe_key);
-    clean.push({ sale_date, sale_time, card_company, approval_no, amount: signed, is_cancel, dedupe_key, upload_id,
+    clean.push({ sale_date, sale_time, card_company, approval_no, amount: signed, is_cancel, dedupe_key, upload_id, tx_count, is_summary: summary,
       card_last4: String(r.card_last4 || '').replace(/\D/g, '').slice(-4) || null,
       installment: String(r.installment || '').trim().slice(0, 10) || null,
       file_name: String(file_name || '').slice(0, 200) || null });
   }
   if (!clean.length) throw new Error('읽을 수 있는 거래가 없습니다 (일자·금액 칸을 확인하세요)');
-  let saved = 0;
-  for (let i = 0; i < clean.length; i += 500) {
-    const { data, error } = await supabase.from('card_sales').upsert(clean.slice(i, i + 500), { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
+  // 건별 거래: 이미 있으면 건너뜀 / 일별 합계: 이미 있으면 새 값으로 덮어씀(월 중간에 받은 파일을 월말 파일로 갱신)
+  let saved = 0, updated = 0;
+  const tx = clean.filter(r => !r.is_summary), sm = clean.filter(r => r.is_summary);
+  if (sm.length) {
+    const { data: ex, error: exErr } = await supabase.from('card_sales').select('dedupe_key').in('dedupe_key', sm.map(r => r.dedupe_key));
+    if (exErr) throw new Error(exErr.message);
+    const had = new Set((ex || []).map(r => r.dedupe_key));
+    for (let i = 0; i < sm.length; i += 500) {
+      const { error } = await supabase.from('card_sales').upsert(sm.slice(i, i + 500), { onConflict: 'dedupe_key' });
+      if (error) throw new Error(error.message);
+    }
+    updated = sm.filter(r => had.has(r.dedupe_key)).length; saved += sm.length - updated;
+  }
+  for (let i = 0; i < tx.length; i += 500) {
+    const { data, error } = await supabase.from('card_sales').upsert(tx.slice(i, i + 500), { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
     if (error) throw new Error(error.message);
     saved += (data || []).length;
   }
-  return { saved, skipped: clean.length - saved + dupInFile, bad, upload_id };
+  return { saved, updated, skipped: tx.length - (saved - (sm.length - updated)) + dupInFile, bad, upload_id };
 }
 
 const HANDLERS = { shop: getShop, stock: getStock, sales: getSales, oem: getOem, qna: getQna, rocket: getRocket, dashboard: getDashboard, ads: getAds, ads_monthly: getAdsMonthly, card_sales: getCardSales };

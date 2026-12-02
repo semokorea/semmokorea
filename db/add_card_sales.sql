@@ -17,3 +17,9 @@ CREATE TABLE IF NOT EXISTS card_sales (
 );
 CREATE INDEX IF NOT EXISTS card_sales_date_idx ON card_sales (sale_date);
 CREATE INDEX IF NOT EXISTS card_sales_upload_idx ON card_sales (upload_id);
+
+-- (2026-12-02 추가) 여신협회 '일별 승인내역' 엑셀(하루 1줄: 거래일자·승인소계·승인건수·취소소계·취소건수)도 받기 위해
+--  하루를 승인 합계 1줄 + 취소 합계 1줄(음수)로 저장. tx_count = 그 줄이 나타내는 결제 건수, is_summary = 일별 합계 줄
+--  일별 합계는 같은 날을 다시 올리면 최신 값으로 덮어씀 (dedupe_key: 일자|daily|카드사|A 또는 C)
+ALTER TABLE card_sales ADD COLUMN IF NOT EXISTS tx_count INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE card_sales ADD COLUMN IF NOT EXISTS is_summary BOOLEAN NOT NULL DEFAULT FALSE;

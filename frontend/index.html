@@ -2839,8 +2839,46 @@ function csAmount(v) {
   if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
   const n = Math.round(Number(t)); return neg ? -Math.abs(n) : n;
 }
-// grid(행 배열) → { rows, cols, header, skipped }
+// 여신협회 '일별 승인내역' 양식: 하루 1줄 (거래일자 · 거래합계 · 거래건수 · 승인소계 · 승인건수 · 취소소계 · 취소건수)
+// → 하루를 승인 합계 줄 + 취소 합계 줄(음수)로 만든다. 머리글 위 '카드사' 칸이 '전체'가 아니면 그 카드사로 기록
+const CS_DAILY = {
+  date:      { label: '거래일자', names: ['거래일자', '승인일자', '매출일자', '일자'] },
+  approve:   { label: '승인소계', names: ['승인소계', '승인합계', '승인금액합계'] },
+  approveN:  { label: '승인건수', names: ['승인건수'] },
+  cancel:    { label: '취소소계', names: ['취소소계', '취소합계', '취소금액합계'] },
+  cancelN:   { label: '취소건수', names: ['취소건수'] },
+  total:     { label: '거래합계', names: ['거래합계', '합계금액'] },
+  totalN:    { label: '거래건수', names: ['거래건수'] }
+};
+function parseCardDaily(grid) {
+  for (let r = 0; r < Math.min(grid.length, 40); r++) {
+    const cells = grid[r].map(csNorm), cols = {};
+    for (const [k, f] of Object.entries(CS_DAILY)) { const i = cells.findIndex(c => f.names.includes(c)); if (i >= 0) cols[k] = i; }
+    if (cols.date == null || (cols.approve == null && cols.total == null) || (cols.approveN == null && cols.totalN == null)) continue;
+    // 머리글 위 정보 줄: '카드사 | 전체 (전체)' 같은 것
+    let company = '';
+    for (let m = 0; m < r; m++) { const row = grid[m] || []; if (csNorm(row[0]) === '카드사') { const v = String(row[1] ?? '').trim(); if (v && !/^전체/.test(v)) company = v; } }
+    const rows = []; let skipped = 0;
+    const num = v => csAmount(v) ?? 0, cnt = v => parseInt(String(v ?? '').replace(/[^\d]/g, ''), 10) || 0;
+    for (let i = r + 1; i < grid.length; i++) {
+      const row = grid[i]; if (!row || !row.some(c => String(c ?? '').trim())) continue;
+      if (row.some(c => /^(합계|소계|총계|누계)$/.test(csNorm(c)))) { skipped++; continue; }
+      const dt = csDate(row[cols.date]); if (!dt) { skipped++; continue; }
+      const cancelAmt = cols.cancel != null ? Math.abs(num(row[cols.cancel])) : 0;
+      const approveAmt = cols.approve != null ? Math.abs(num(row[cols.approve])) : num(row[cols.total]) + cancelAmt;   // 승인소계가 없으면 거래합계 + 취소
+      const approveN = cols.approveN != null ? cnt(row[cols.approveN]) : cnt(row[cols.totalN]);
+      const cancelN = cols.cancelN != null ? cnt(row[cols.cancelN]) : 0;
+      if (approveAmt) rows.push({ sale_date: dt.d, sale_time: '', card_company: company, approval_no: '', card_last4: '', installment: '', amount: approveAmt, is_cancel: false, tx_count: approveN || 1, summary: true });
+      if (cancelAmt) rows.push({ sale_date: dt.d, sale_time: '', card_company: company, approval_no: '', card_last4: '', installment: '', amount: -cancelAmt, is_cancel: true, tx_count: cancelN || 1, summary: true });
+    }
+    return { rows, cols, header: grid[r], skipped, daily: true, fields: CS_DAILY, company };
+  }
+  return null;
+}
+// grid(행 배열) → { rows, cols, header, skipped } — 일별 합계 양식이면 그쪽으로
 function parseCardSales(grid) {
+  const daily = parseCardDaily(grid);
+  if (daily) return daily;
   let hi = -1, cols = {};
   for (let r = 0; r < Math.min(grid.length, 40) && hi < 0; r++) {
     const cells = grid[r].map(csNorm);
@@ -2921,18 +2959,20 @@ async function readCardSalesFiles(fileList) {
   if (!parts.length) { alert('카드 매출 엑셀을 읽지 못했어요.\n\n' + bad.join('\n\n') + '\n\n이 파일을 보내 주시면 양식에 맞춰 고칠게요.'); return; }
   const rows = parts.flatMap(p => p.rows);
   csPending = { rows, file_name: parts.map(p => p.file).join(', ') };
+  const nOf = list => list.reduce((s2, r) => s2 + (r.tx_count || 1), 0);
   const sales = rows.filter(r => !r.is_cancel), cancels = rows.filter(r => r.is_cancel);
   const net = rows.reduce((s2, r) => s2 + r.amount, 0);
   const dates = rows.map(r => r.sale_date).sort();
   const p0 = parts[0];
-  const mapRows = Object.entries(CS_FIELDS).map(([k, f]) => `<b>${f.label}</b><span${p0.cols[k] == null ? ' class="miss"' : ''}>${p0.cols[k] != null ? esc(p0.header[p0.cols[k]]) : '없음'}</span>`).join('');
+  const mapRows = Object.entries(p0.fields || CS_FIELDS).map(([k, f]) => `<b>${f.label}</b><span${p0.cols[k] == null ? ' class="miss"' : ''}>${p0.cols[k] != null ? esc(p0.header[p0.cols[k]]) : '없음'}</span>`).join('');
   document.getElementById('csp-body').innerHTML =
     `<div style="font-size:12px;color:var(--text2);margin-bottom:8px">${parts.map(p => esc(p.file)).join(', ')}${bad.length ? ` · <span style="color:var(--red)">읽지 못한 파일 ${bad.length}개</span>` : ''}</div>` +
+    (p0.daily ? `<div style="font-size:12px;background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:7px 10px;margin-bottom:8px"><b>일별 승인내역</b>(하루 합계) 파일이에요${p0.company ? ` · 카드사 ${esc(p0.company)}` : ' · 전체 카드사'}. 같은 날짜를 다시 올리면 새 값으로 바뀌어요.</div>` : '') +
     `<div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:4px">찾은 칸 — 엑셀 머리글 이름이 맞는지 확인하세요</div><div class="csp-map">${mapRows}</div>` +
-    `<div class="csp-sum"><div>거래<b>${won(sales.length)}건</b></div><div>취소<b>${won(cancels.length)}건</b></div><div>순매출<b>${dashMoney(net)}</b></div></div>` +
+    `<div class="csp-sum"><div>결제<b>${won(nOf(sales))}건</b></div><div>취소<b>${won(nOf(cancels))}건</b></div><div>순매출<b>${dashMoney(net)}</b></div></div>` +
     `<div style="font-size:12px;color:var(--text2);margin-bottom:4px">기간 ${dates[0]} ~ ${dates[dates.length - 1]}${parts.reduce((s2, p) => s2 + p.skipped, 0) ? ` · 합계·빈 줄 등 ${parts.reduce((s2, p) => s2 + p.skipped, 0)}줄 건너뜀` : ''}</div>` +
     `<div class="dash-ywrap"><table class="cs-tbl"><thead><tr><th>일자</th><th>시간</th><th>카드사</th><th>승인번호</th><th class="num">금액</th></tr></thead><tbody>` +
-    rows.slice(0, 6).map(r => `<tr${r.is_cancel ? ' class="cx"' : ''}><td>${r.sale_date}</td><td>${esc(r.sale_time.slice(0, 5))}</td><td>${esc(r.card_company)}</td><td>${esc(r.approval_no)}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
+    rows.slice(0, 6).map(r => `<tr${r.is_cancel ? ' class="cx"' : ''}><td>${r.sale_date}</td><td>${r.summary ? `${r.is_cancel ? '취소' : '승인'} ${won(r.tx_count)}건` : esc(r.sale_time.slice(0, 5))}</td><td>${esc(r.card_company || (r.summary ? '전체' : ''))}</td><td>${esc(r.approval_no || (r.summary ? '일별 합계' : ''))}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
     `</tbody></table></div>${rows.length > 6 ? `<div style="font-size:11px;color:var(--text3);margin-top:4px">… 외 ${won(rows.length - 6)}건</div>` : ''}`;
   document.getElementById('csp-err').textContent = bad.length ? '읽지 못한 파일: ' + bad.map(b => b.split(':')[0]).join(', ') : '';
   openModal('m-cardsales');
@@ -2947,7 +2987,7 @@ async function saveCardSales() {
     if (res.status === 401) { closeModal('m-cardsales'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
     if (!res.ok) throw new Error(r.error || res.status);
     closeModal('m-cardsales'); csPending = null;
-    alert(`카드 매출 ${won(r.saved)}건 저장` + (r.skipped ? `\n이미 저장돼 있던 ${won(r.skipped)}건은 건너뛰었어요` : '') + (r.bad ? `\n날짜·금액이 이상한 ${r.bad}줄은 뺐어요` : ''));
+    alert(`카드 매출 ${won(r.saved)}줄 새로 저장` + (r.updated ? `\n이미 있던 날짜 ${won(r.updated)}줄은 새 값으로 갱신했어요` : '') + (r.skipped ? `\n이미 저장돼 있던 ${won(r.skipped)}건은 건너뛰었어요` : '') + (r.bad ? `\n날짜·금액이 이상한 ${r.bad}줄은 뺐어요` : ''));
     await loadCardSales(); loadDash().catch(() => {});
   } catch (e) { document.getElementById('csp-err').textContent = '저장 실패: ' + e.message; }
   finally { btn.disabled = false; btn.textContent = '저장'; }
@@ -2977,15 +3017,15 @@ function renderCardSales(d) {
   body.innerHTML =
     ((d.by_company || []).length ? `<div class="cs-sec"><div style="font-size:12px;font-weight:700;color:var(--text2)">이번 달 카드사별</div>` +
       d.by_company.map(c => `<div class="cs-co"><span>${esc(c.company)}</span><div class="cs-co-t"><i style="width:${Math.max(1, c.amount / maxCo * 100)}%"></i></div><span class="cs-co-v">${dashMoney(c.amount)} · ${won(c.count)}건</span></div>`).join('') + `</div>` : '') +
-    `<details class="cs-sec"><summary>최근 거래 ${won(d.recent.length)}건</summary><div class="dash-ywrap"><table class="cs-tbl"><thead><tr><th>일자</th><th>시간</th><th>카드사</th><th>승인번호</th><th class="num">금액</th></tr></thead><tbody>` +
-      d.recent.map(r => `<tr${r.is_cancel ? ' class="cx" title="취소"' : ''}><td>${String(r.sale_date).slice(5, 10).replace('-', '/')}</td><td>${esc(String(r.sale_time || '').slice(0, 5))}</td><td>${esc(r.card_company || '')}</td><td>${esc(r.approval_no || '')}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
+    `<details class="cs-sec"><summary>최근 거래 ${won(d.recent.length)}줄</summary><div class="dash-ywrap"><table class="cs-tbl"><thead><tr><th>일자</th><th>시간</th><th>카드사</th><th>승인번호</th><th class="num">금액</th></tr></thead><tbody>` +
+      d.recent.map(r => `<tr${r.is_cancel ? ' class="cx" title="취소"' : ''}><td>${String(r.sale_date).slice(5, 10).replace('-', '/')}</td><td>${r.is_summary ? `${r.is_cancel ? '취소' : '승인'} ${won(r.tx_count)}건` : esc(String(r.sale_time || '').slice(0, 5))}</td><td>${esc(r.card_company || (r.is_summary ? '전체' : ''))}</td><td>${esc(r.approval_no || (r.is_summary ? '일별 합계' : ''))}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
       `</tbody></table></div></details>` +
     ((d.uploads || []).length ? `<details class="cs-sec"><summary>올린 파일 ${d.uploads.length}개</summary>` +
-      d.uploads.map(u => `<div class="cs-up"><div>${esc(u.file_name || '(이름 없음)')}<br><span>${String(u.from).slice(5)} ~ ${String(u.to).slice(5)} · ${won(u.rows)}건 · ${dashMoney(u.amount)}</span></div>` +
+      d.uploads.map(u => `<div class="cs-up"><div>${esc(u.file_name || '(이름 없음)')}<br><span>${String(u.from).slice(5)} ~ ${String(u.to).slice(5)} · 결제 ${won(u.rows)}건 · ${dashMoney(u.amount)}</span></div>` +
         `<button class="btn btn-sm" style="color:var(--red)" onclick="deleteCardUpload('${esc(u.upload_id)}', '${esc(u.file_name || '')}', ${u.rows})">삭제</button></div>`).join('') + `</details>` : '');
 }
 async function deleteCardUpload(id, name, n) {
-  if (!confirm(`"${name}"로 올린 카드 매출 ${n}건을 지울까요? (대시보드 합계에서도 빠져요)`)) return;
+  if (!confirm(`"${name}"로 올린 카드 매출(결제 ${n}건)을 지울까요? (대시보드 합계에서도 빠져요)`)) return;
   try {
     const res = await apiFetch('/data?action=card_sales_delete', { method: 'POST', body: JSON.stringify({ upload_id: id }) });
     const r = await res.json().catch(() => ({}));

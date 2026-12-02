@@ -5221,7 +5221,30 @@ async function renderProposalPages(p, onPage) {
       if (over(bd)) {   // 한 쪽에도 안 들어갈 만큼 긴 제품: 사진 최소 → 특징 글자 축소
         if (g) for (let h = def - 4; h >= GRID_MIN && over(bd); h -= 4) gridH(g, h);
         const fx = el.querySelector('.fx');
-        for (let fs = 10; fx && over(bd) && fs > 6.5; fs -= 0.5) fx.style.fontSize = (fs - 0.5) + 'pt';
+        for (let fs = 10; fx && over(bd) && fs > 8; fs -= 0.5) fx.style.fontSize = (fs - 0.5) + 'pt';
+        // 그래도 넘치면(특징 글이 아주 긴 경우) 이 쪽에 들어가는 만큼만 두고 나머지는 다음 쪽 '제품 특징 (이어서)'로 넘긴다
+        if (fx && over(bd)) {
+          const fitText = (box, full) => {   // box에 넣어 이 쪽에 들어가는 글자 수 (줄바꿈·띄어쓰기에서 끊음)
+            let lo = 0, hi = full.length;
+            while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); box.textContent = full.slice(0, mid); if (over(bd)) hi = mid - 1; else lo = mid; }
+            if (lo >= full.length) return full.length;
+            let cut = full.lastIndexOf('\n', lo);
+            if (cut < lo * 0.6) cut = full.lastIndexOf(' ', lo);
+            return cut > 0 ? cut : Math.max(1, lo);
+          };
+          let rest = fx.textContent, box = fx;
+          for (let guard = 0; rest && guard < 10; guard++) {
+            const n = fitText(box, rest);
+            box.textContent = rest.slice(0, n);
+            rest = rest.slice(n).replace(/^\s+/, '');
+            if (!rest) break;
+            bd = addPage(false);
+            const cont = make(`<div class="prod"><div class="feat"><div class="fl">제품 특징 (이어서)</div><div class="fx"></div></div></div>`);
+            cont.querySelector('.fx').style.fontSize = fx.style.fontSize;
+            bd.appendChild(cont);
+            box = cont.querySelector('.fx');
+          }
+        }
       }
     }
     // 표지에 제품이 하나도 못 들어갔으면, 남는 공간에 '제안 제품 한눈에 보기'(제품별 대표 사진+이름)를 넣는다
@@ -5467,6 +5490,12 @@ function loadScriptOnce(src) {
 }
 
 // 견적서 HTML → A4 한 장 크기 캔버스
+// 그린 그림을 A4 PDF에 넣기 — A4보다 길면(내용이 많을 때) 잘리지 않게 비율대로 줄여 가운데에
+function addCanvasA4(pdf, canvas) {
+  const h = 210 * canvas.height / canvas.width;
+  if (h <= 297.5) pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+  else { const w = 210 * 297 / h; pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (210 - w) / 2, 0, w, 297); }
+}
 async function renderQuoteCanvas(html) {
   const W = 794, H = 1123; // A4 @96dpi
   const frame = document.createElement('iframe');
@@ -5477,9 +5506,31 @@ async function renderQuoteCanvas(html) {
     const doc = frame.contentDocument;
     await Promise.all([...doc.images].map(img => img.complete ? 0 : new Promise(r => { img.onload = img.onerror = r; })));
     try { await Promise.race([doc.fonts.ready, new Promise(r => setTimeout(r, 3000))]); } catch (_) {}
+    // 한 장(A4)에 다 들어가게 맞춤: 아래 고정 띠(.footer)에 내용(입금 계좌 등)이 가려지면
+    // ① 빈 줄을 하나씩 빼고 ② 그래도 넘치면 간격을 줄이고 ③ 그래도 넘치면 띠를 내용 아래로 내려 길게 그린다(PDF는 A4에 맞춰 축소)
+    const body = doc.querySelector('.body'), foot = doc.querySelector('.footer');
+    const over = () => body ? body.getBoundingClientRect().bottom - (H - (foot ? foot.offsetHeight : 0)) : 0;
+    let h = H;
+    if (over() > 0) {
+      let e; while (over() > 0 && (e = doc.querySelector('.td-empty'))) e.remove();
+      if (over() > 0) {
+        const st = doc.createElement('style');
+        st.textContent = '.header{padding-top:8mm!important;padding-bottom:7mm!important}.body{padding-top:6mm!important}'
+          + '.parties{margin-bottom:4mm!important}.party-body{min-height:0!important}.total-banner{margin-bottom:4mm!important}'
+          + 'tbody td{padding-top:1.6mm!important;padding-bottom:1.6mm!important}table{margin-bottom:4mm!important}'
+          + '.summary-section{margin-bottom:4mm!important}.sum-row{padding-top:1.8mm!important;padding-bottom:1.8mm!important}';
+        doc.head.appendChild(st);
+      }
+      if (over() > 0 && foot) {
+        foot.style.position = 'static';
+        h = Math.ceil(doc.querySelector('.page').scrollHeight);
+        frame.style.height = h + 'px';
+        await new Promise(r => setTimeout(r, 50));
+      }
+    }
     return await window.html2canvas(doc.querySelector('.page'), {
       scale: 2, useCORS: true, backgroundColor: '#ffffff',
-      width: W, height: H, windowWidth: W, windowHeight: H
+      width: W, height: h, windowWidth: W, windowHeight: h
     });
   } finally {
     frame.remove();
@@ -5615,7 +5666,7 @@ async function printQuote(id) {   // PDF·이미지를 만들어 보내기 창�
       const canvas = await renderQuoteCanvas(html);
       const img = await canvasJpg(canvas, baseName + '.jpg');
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      addCanvasA4(pdf, canvas);
       msg.style.display = 'none';
       openSendSheet({ title: `견적서 ${q.quote_no} 보내기`, pdf: new File([pdf.output('blob')], baseName + '.pdf', { type: 'application/pdf' }), images: [img] });
     } finally {
@@ -5765,7 +5816,7 @@ async function printStatement(id) {
       const canvas = await renderQuoteCanvas(html);
       const img = await canvasJpg(canvas, baseName + '.jpg');
       const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      addCanvasA4(pdf, canvas);
       if (msg) msg.style.display = 'none';
       openSendSheet({
         title: `거래명세서 ${q.statement_no} 보내기`,

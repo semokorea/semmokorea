@@ -169,9 +169,57 @@ async function createQuotedOrder(quote, items, today, status = 'quoted') {
   return order;
 }
 
+async function nextStatementNo(prefix) {
+  const { data, error } = await supabase
+    .from('oem_quotations').select('statement_no')
+    .like('statement_no', prefix + '%')
+    .not('statement_no', 'is', null)
+    .order('statement_no', { ascending: false }).limit(1);
+  if (error) throw new Error(error.message);
+  const last = data && data[0] ? parseInt(data[0].statement_no.slice(prefix.length), 10) || 0 : 0;
+  return prefix + String(last + 1).padStart(3, '0');
+}
+
+// 거래명세서 발급: PATCH /api/oem/quotes?id=...  body: { issue_statement: true }
+// 이미 발급된 경우 기존 번호/일시 그대로 반환 (멱등). 미발급이면 TS-YYMM-NNN 부여.
+async function issueStatement(req, res) {
+  const id = req.query.id;
+  if (!id) return res.status(400).json({ error: 'id가 필요합니다.' });
+
+  const { data: q, error } = await supabase.from('oem_quotations')
+    .select('id, quote_no, status, statement_no, statement_issued_at')
+    .eq('id', id).maybeSingle();
+  if (error) return res.status(500).json({ error: error.message });
+  if (!q) return res.status(404).json({ error: '견적서를 찾을 수 없습니다.' });
+  if (q.status === 'draft') return res.status(400).json({ error: '발송완료 또는 확정 상태의 견적서만 거래명세서를 발행할 수 있습니다.' });
+
+  if (q.statement_no) return res.status(200).json({ ...q, already: true });
+
+  const today = kstToday();
+  const prefix = `TS-${today.slice(2, 4)}${today.slice(5, 7)}-`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const statement_no = await nextStatementNo(prefix);
+    const statement_issued_at = new Date().toISOString();
+    const { data, error: upErr } = await supabase.from('oem_quotations')
+      .update({ statement_no, statement_issued_at })
+      .eq('id', id).is('statement_no', null)
+      .select().maybeSingle();
+    if (!upErr && data) return res.status(200).json(data);
+    if (upErr && upErr.code !== '23505') return res.status(500).json({ error: upErr.message });
+    // 23505 또는 동시성 충돌 → 재조회 후 이미 발급됐으면 그대로 반환
+    const { data: again } = await supabase.from('oem_quotations')
+      .select('id, quote_no, statement_no, statement_issued_at').eq('id', id).maybeSingle();
+    if (again?.statement_no) return res.status(200).json({ ...again, already: true });
+  }
+  return res.status(500).json({ error: '거래명세서 번호 생성에 실패했습니다. 다시 시도하세요.' });
+}
+
 async function updateStatus(req, res) {
   const id = req.query.id;
-  const status = (req.body || {}).status;
+  const body = req.body || {};
+  if (body.issue_statement) return issueStatement(req, res);
+
+  const status = body.status;
   if (!id) return res.status(400).json({ error: 'id가 필요합니다.' });
   if (!STATUSES.includes(status)) return res.status(400).json({ error: '상태가 올바르지 않습니다.' });
   const upd = { status };

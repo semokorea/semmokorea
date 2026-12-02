@@ -651,8 +651,12 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-footer { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--white); position: sticky; bottom: 0; }
 .modal-footer .btn { flex: 1; }
-#m-quote-view .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; }
-#m-quote-view .modal-footer .btn { white-space: nowrap; padding-left: 4px; padding-right: 4px; min-width: 0; }
+#m-quote-view .modal-footer { gap: 6px; padding-left: 14px; padding-right: 14px; flex-wrap: wrap; row-gap: 6px; }
+#m-quote-view .modal-footer .btn { white-space: nowrap; padding-left: 6px; padding-right: 6px; min-width: 0; font-size: 12px; }
+/* 모바일에서는 버튼 5개가 한 줄에 다 안 들어가서 3+2 레이아웃으로 접음 */
+@media (max-width: 640px) {
+  #m-quote-view .modal-footer .btn { flex: 1 1 calc(33.333% - 4px); margin-right: 0 !important; }
+}
 
 /* ── 매출 미니차트 ── */
 .mini-chart { display: flex; gap: 4px; align-items: flex-end; height: 72px; padding: 4px 14px; }
@@ -1358,12 +1362,14 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <span id="qv-order" style="color:var(--text2)"></span>
       </div>
       <div id="qv-sync-msg" style="display:none;margin-top:10px;padding:10px 12px;background:#dbeafe;border-radius:8px;font-size:12px;color:#1d4ed8"></div>
+      <div id="qv-statement" style="display:none;margin-top:10px;padding:10px 12px;background:#FBEEF0;border-radius:8px;font-size:12px;color:#610d14;border:1px solid #81131D"></div>
     </div>
     <div class="modal-footer">
       <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteQuote()">삭제</button>
       <button class="btn" onclick="closeModal('m-quote-view')">닫기</button>
       <button class="btn" onclick="closeModal('m-quote-view');openQuoteModal(currentQuoteId)">수정</button>
       <button class="btn btn-amber" id="qv-pdf-btn" onclick="printQuote(currentQuoteId)">PDF·이미지 보내기</button>
+      <button class="btn" id="qv-stmt-btn" onclick="onStatementClick()" style="display:none;background:#81131D;color:#fff;border-color:#81131D">거래명세서 발행</button>
     </div>
   </div>
 </div>
@@ -4617,6 +4623,9 @@ async function setQuoteStatus(status) {
     else if (r.orderAction === 'reverted')  { msg.style.display = 'block'; msg.innerHTML = `주문관리의 ${no} 주문을 <b>견적서발행</b>으로 되돌렸습니다.`; }
     else msg.style.display = 'none';
     showQuoteOrder();
+    // 상태 변경 후 거래명세서 발행 버튼 노출 상태도 갱신
+    const updated = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
+    refreshStatementUI(updated);
   } catch (e) {
     alert('상태 변경 실패: ' + e.message);
     const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
@@ -4823,7 +4832,128 @@ function openQuote(id) {
   currentQuoteId = q.id;
   document.getElementById('qv-sync-msg').style.display = 'none';
   showQuoteOrder();
+  refreshStatementUI(q);
   openModal('m-quote-view');
+}
+
+// 견적서 보기 모달의 거래명세서 영역을 상태에 맞춰 갱신
+function refreshStatementUI(q) {
+  const box = document.getElementById('qv-statement');
+  const btn = document.getElementById('qv-stmt-btn');
+  if (!q) { box.style.display = 'none'; btn.style.display = 'none'; return; }
+  if (q.statement_no) {
+    const dt = q.statement_issued_at ? fmtDate(q.statement_issued_at).replace(/-/g, '.') : '-';
+    box.innerHTML = `<b>거래명세서 발행됨</b> · ${esc(q.statement_no)} · ${esc(dt)}`;
+    box.style.display = 'block';
+    btn.textContent = '거래명세서 PDF';
+    btn.style.display = '';
+  } else if (q.status === 'sent' || q.status === 'confirmed') {
+    box.style.display = 'none';
+    btn.textContent = '거래명세서 발행';
+    btn.style.display = '';
+  } else {
+    box.innerHTML = '거래명세서는 <b>발송완료</b> 또는 <b>확정</b> 상태의 견적서에서 발행됩니다.';
+    box.style.display = 'block';
+    btn.style.display = 'none';
+  }
+}
+
+async function onStatementClick() {
+  const q = (DATA.oem?.quotes || []).find(x => x.id === currentQuoteId);
+  if (!q) return;
+  if (q.statement_no) { printStatement(q.id); return; }
+  if (!confirm(`거래명세서를 발행하시겠습니까?\n\n발행 후 번호는 변경되지 않으며, 바로 PDF 다운로드가 열립니다.`)) return;
+  const btn = document.getElementById('qv-stmt-btn');
+  btn.disabled = true;
+  btn.textContent = '발행 중…';
+  try {
+    const res = await apiFetch('/oem/quotes?id=' + encodeURIComponent(q.id), { method: 'PATCH', body: JSON.stringify({ issue_statement: true }) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { closeModal('m-quote-view'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) throw new Error(r.error || res.status);
+    // DATA 캐시 갱신 + UI 반영
+    Object.assign(q, { statement_no: r.statement_no, statement_issued_at: r.statement_issued_at });
+    refreshStatementUI(q);
+    // 바로 PDF 열기
+    printStatement(q.id);
+    // 백그라운드로 최신 OEM 데이터 다시 로드
+    loadData('oem').catch(() => {});
+  } catch (e) {
+    alert('거래명세서 발행 실패: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    refreshStatementUI(q);
+  }
+}
+
+// 거래명세서: 견적서와 동일한 공유 플로우(JPG + PDF 생성 → 보내기 시트)
+let statementTplCache = null;
+async function printStatement(id) {
+  const q = (DATA.oem?.quotes || []).find(x => x.id === id);
+  if (!q || !q.statement_no) return;
+  try {
+    if (!statementTplCache) {
+      const res = await fetch('statement_template.html', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('템플릿을 불러오지 못했습니다 (' + res.status + ')');
+      statementTplCache = await res.text();
+    }
+    const client = (DATA.oem?.clients || []).find(c => c.id === q.client_id) || q.oem_clients || {};
+    const items = (q.oem_quotation_items || []).slice().sort((a, b) => a.sort_order - b.sort_order);
+    const grand = (q.total_amount || 0) + (q.vat_amount || 0) + (q.shipping_fee || 0);
+    const rows = items.map((it, i) => `<tr><td class="td-no">${i + 1}</td><td class="td-name">${esc(it.product_name)}${it.spec ? ' / ' + esc(it.spec) : ''}</td><td class="td-qty">${won(it.quantity)}</td><td class="td-price">${won(it.unit_price)}</td><td class="td-total">${won(it.total_price)}</td><td class="td-note"></td></tr>`).join('');
+    const empty = Array.from({ length: Math.max(0, 10 - items.length) }, () => '<tr class="td-empty"><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>').join('');
+    const vals = {
+      ...Object.fromEntries(Object.entries(COMPANY).map(([k, v]) => [k, esc(v)])),
+      statement_no: esc(q.statement_no),
+      quote_no: esc(q.quote_no),
+      issue_date: esc(fmtDate(q.statement_issued_at || new Date().toISOString()).replace(/-/g, '.')),
+      client_name: esc(client.name || ''),
+      client_addr: esc(client.address || '-'),
+      client_contact: esc(client.rep_name || ''),
+      client_phone: esc(client.phone || ''),
+      grand_total: won(grand),
+      supply_total: won(q.total_amount),
+      vat: won(q.vat_amount),
+      shipping_row: q.shipping_fee ? `<div class="sum-row"><span>배송비</span><span class="sum-val">${won(q.shipping_fee)} 원</span></div>` : '',
+      notes: q.notes ? esc(q.notes).replace(/\n/g, '<br>') : '-',
+      item_rows: rows,
+      empty_rows: empty
+    };
+    let tpl = statementTplCache;
+    if (!COMPANY.company_email) tpl = tpl.replace(/\s*&nbsp;\|&nbsp;\s*\{\{company_email\}\}/g, '').replace(/&nbsp;&nbsp;&nbsp;\{\{company_email\}\}/g, '');
+    let html = tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vals ? vals[k] : ''));
+    html = html.replace(/<div class="stamp">[\s\S]*?<div class="stamp-in">직인<\/div>\s*<\/div>\s*<\/div>/,
+      `<img src="${new URL('stamp_semockorea.png', location.href)}" alt="직인" style="width:28mm;height:28mm;opacity:.9">`);
+
+    const baseName = `${q.statement_no}_${client.name || '거래명세서'}`.replace(/[\\/:*?"<>|]/g, '_');
+    const btn = document.getElementById('qv-stmt-btn');
+    const btnLabel = btn ? btn.textContent : '';
+    const msg = document.getElementById('m-pdf-msg');
+    if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
+    if (msg) { msg.textContent = '거래명세서 PDF와 이미지를 만드는 중입니다…'; msg.style.display = 'block'; }
+    try {
+      await Promise.all([
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+      ]);
+      const canvas = await renderQuoteCanvas(html);
+      const img = await canvasJpg(canvas, baseName + '.jpg');
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      if (msg) msg.style.display = 'none';
+      openSendSheet({
+        title: `거래명세서 ${q.statement_no} 보내기`,
+        pdf: new File([pdf.output('blob')], baseName + '.pdf', { type: 'application/pdf' }),
+        images: [img]
+      });
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
+    }
+  } catch (e) {
+    const msg = document.getElementById('m-pdf-msg');
+    if (msg) msg.style.display = 'none';
+    alert('거래명세서 PDF 생성 실패: ' + e.message);
+  }
 }
 </script>
 </body>

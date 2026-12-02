@@ -4,10 +4,12 @@
 // PATCH /api/oem/orders?id=... { invoice_issued: true|false } — 세금계산서 발행 여부만 변경 (아래 updateInvoice)
 // body: { client_id, expected_dt, memo, items: [{ product_name, quantity, unit_price }] (최대 10개) }
 //   (예전 형식 { title, quantity, unit_price } 도 품목 1개로 받는다)
+// ?type=tax 는 세금계산서 (utils/taxInvoices.js)
 // 주문번호는 OEM-YYMM-NNN (KST 기준 월별 일련번호), 상태는 'received'(주문 접수)로 시작.
 // total_amount = 공급가액(품목 수량×단가 합), vat_amount = 10%, title = 첫 품목명 (+ ' 외 N건')
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
+const taxInvoices = require('../../utils/taxInvoices');   // ?type=tax → 세금계산서 (함수 개수 제한 때문에 여기서 같이 처리)
 
 const MAX_INT = 2147483647;
 
@@ -33,7 +35,9 @@ async function nextOrderNo(prefix) {
 }
 
 module.exports = async (req, res) => {
-  if (!verifyRequest(req)) return res.status(401).json({ error: '인증 필요' });
+  const user = verifyRequest(req);
+  if (!user) return res.status(401).json({ error: '인증 필요' });
+  if (req.query && req.query.type === 'tax') return taxInvoices.handle(req, res, user);
   if (req.method === 'POST') return createOrder(req, res);
   if (req.method === 'PATCH') return typeof (req.body || {}).invoice_issued === 'boolean' ? updateInvoice(req, res) : updateStage(req, res);
   return res.status(405).json({ error: 'Method Not Allowed' });

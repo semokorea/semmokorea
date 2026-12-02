@@ -120,6 +120,47 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .topbar-username { font-size: 12px; color: rgba(255,255,255,.85); }
 .logout-btn { padding: 4px 10px; border-radius: 5px; background: rgba(255,255,255,.15); border: none; color: #fff; font-size: 11px; cursor: pointer; font-family: inherit; }
 
+/* ── 세금계산서 탭 ── */
+.tax-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.tax-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.tax-month { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--white); overflow: hidden; }
+.tax-month button { border: none; background: none; font-size: 18px; width: 34px; height: 32px; cursor: pointer; color: var(--text2); font-family: inherit; }
+.tax-month span { font-size: 13px; font-weight: 700; min-width: 92px; text-align: center; }
+.tax-alert { border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 10px; }
+.tax-alert.warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; }
+.tax-alert.bad { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.tax-alert.ok { background: #f0faf4; border: 1px solid #cfe5d7; color: #14532d; }
+.tax-row { display: flex; gap: 10px; align-items: center; padding: 11px 14px; border-bottom: 1px solid #f3f4f6; }
+.tax-row:last-child { border-bottom: none; }
+.tax-row .tr-main { flex: 1; min-width: 0; cursor: pointer; }
+.tax-row .tr-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+.tax-row .tr-sub { font-size: 11px; color: var(--text3); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tax-row .tr-amt { text-align: right; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tax-row .tr-amt small { display: block; font-size: 10px; color: var(--text3); font-weight: 500; }
+.tax-row .tr-err { font-size: 11px; color: var(--red); margin-top: 3px; white-space: normal; }
+.tax-row input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--green); }
+.tx-st { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
+.tx-st.draft { background: #fff7ed; color: #b45309; } .tx-st.exp { background: #eff6ff; color: #1d4ed8; } .tx-st.done { background: #d1fae5; color: #065f46; }
+.tx-st.late { background: #fee2e2; color: #b91c1c; } .tx-st.pre { background: #f3f4f6; color: #6b7280; }
+.tax-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tax-sec-lbl { font-size: 11px; font-weight: 700; color: var(--text2); padding: 8px 14px; background: #fafafa; border-bottom: 1px solid #f3f4f6; }
+.tax-steps { margin: 0; padding: 10px 14px 12px 30px; font-size: 12px; color: var(--text2); line-height: 1.8; }
+.tx-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fcfcfd; }
+.tx-item-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.tx-g { display: grid; gap: 6px; grid-template-columns: 52px 1fr 1fr; }
+.tx-g2 { display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr 1fr; margin-top: 6px; }
+.tx-item input { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit; min-width: 0; }
+.tx-item label { display: block; font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+.tx-tot { display: flex; justify-content: space-between; gap: 8px; background: #f0faf4; border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 6px 0 10px; flex-wrap: wrap; }
+.tx-tot b { font-size: 14px; color: var(--green); }
+.tx-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.tx-seg button { border: none; background: var(--white); padding: 7px 12px; font-size: 12px; font-family: inherit; cursor: pointer; color: var(--text2); }
+.tx-seg button + button { border-left: 1px solid var(--border); }
+.tx-seg button.on { background: var(--green); color: #fff; font-weight: 700; }
+.tx-hint { font-size: 11px; color: var(--text3); line-height: 1.5; margin-top: 4px; }
+.tx-warn { font-size: 11px; color: #b45309; line-height: 1.5; margin-top: 4px; }
+@media (max-width: 640px) { .tx-g2 { grid-template-columns: 1fr 1fr; } }
+
 /* ── 모바일 바텀 네비 ── */
 .bottom-nav {
   display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
@@ -734,6 +775,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div class="topbar-tab" onclick="switchMain('dash')">대시보드</div>
       <div class="topbar-tab active" onclick="switchMain('shop')">쇼핑몰 운영</div>
       <div class="topbar-tab" onclick="switchMain('oem')">OEM 사업</div>
+      <div class="topbar-tab" onclick="switchMain('tax')">세금계산서 <span id="tax-badge-top" class="qna-badge" style="display:none">0</span></div>
     </div>
     <div class="topbar-right">
       <span class="sync-pill" id="sync-lbl" onclick="loadAll()" style="cursor:pointer" title="클릭하면 새로고침">동기화 0초 전</span>
@@ -1124,6 +1166,48 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="card" id="client-list"></div>
       </div>
     </div><!-- /page-oem -->
+
+    <!-- ══════ 세금계산서 (홈택스 일괄발급 엑셀) ══════ -->
+    <div class="page" id="page-tax">
+      <div class="tax-head">
+        <div><div style="font-size:16px;font-weight:700">세금계산서</div><div class="tax-sub">ERP에서 작성 → 홈택스 일괄발급 엑셀로 받기 → 홈택스에 올리기</div></div>
+        <div class="tax-month"><button onclick="taxMonthMove(-1)" aria-label="이전 달">‹</button><span id="tax-month-lbl"></span><button onclick="taxMonthMove(1)" aria-label="다음 달">›</button></div>
+      </div>
+      <div id="tax-alerts"></div>
+      <div class="metrics" id="tax-metrics"></div>
+      <div class="card">
+        <div class="card-head"><div class="card-title" id="tax-pending-title">미발행 주문</div><button class="btn btn-sm" id="tax-merge-btn" style="display:none" onclick="taxMergeSelected()">선택 합쳐서 작성</button></div>
+        <div id="tax-pending"></div>
+      </div>
+      <div class="card">
+        <div class="card-head" style="flex-wrap:wrap;gap:8px"><div class="card-title" id="tax-list-title">이번 달 계산서</div>
+          <div class="tax-actions"><button class="btn btn-sm" onclick="openTaxModal()">+ 직접 작성</button><button class="btn btn-sm btn-green" id="tax-export-btn" onclick="exportTaxXlsx()">홈택스 엑셀 받기</button><button class="btn btn-sm btn-amber" id="tax-issue-btn" onclick="markTaxIssued()">발행완료 처리</button></div></div>
+        <div id="tax-list"></div>
+      </div>
+      <div class="card">
+        <details id="tax-sup-box"><summary class="card-head" style="cursor:pointer;list-style:none"><div class="card-title">공급자 (우리 회사) 정보</div><span id="tax-sup-state" style="font-size:11px;color:var(--text3)"></span></summary>
+          <div style="padding:12px 14px">
+            <div class="form-grid"><div class="form-field"><label>사업자등록번호 *</label><input id="ts-biz" inputmode="numeric" maxlength="12"></div><div class="form-field"><label>종사업장번호</label><input id="ts-sub" inputmode="numeric" maxlength="4" placeholder="없으면 비움"></div></div>
+            <div class="form-grid"><div class="form-field"><label>상호 *</label><input id="ts-name" maxlength="70"></div><div class="form-field"><label>대표자 성명 *</label><input id="ts-rep" maxlength="30"></div></div>
+            <div class="form-field"><label>사업장 주소</label><input id="ts-addr" maxlength="150"></div>
+            <div class="form-grid"><div class="form-field"><label>업태</label><input id="ts-btype" maxlength="40" placeholder="사업자등록증의 업태"></div><div class="form-field"><label>종목</label><input id="ts-bitem" maxlength="60" placeholder="사업자등록증의 종목"></div></div>
+            <div class="form-field"><label>이메일 (발급내역·원본 받을 곳)</label><input id="ts-email" type="email" inputmode="email" maxlength="40"></div>
+            <div id="ts-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
+            <button class="btn btn-sm btn-green" id="ts-btn" onclick="saveTaxSupplier()">공급자 정보 저장</button>
+          </div>
+        </details>
+      </div>
+      <div class="card">
+        <div class="card-head"><div class="card-title">사용 방법</div></div>
+        <ol class="tax-steps">
+          <li><b>미발행 주문</b>에서 [계산서 작성]을 누르면 거래처·품목·금액이 채워져요. 주문 없이 [+ 직접 작성]도 돼요.</li>
+          <li>그 달 계산서를 다 작성하면 <b>[홈택스 엑셀 받기]</b> — 홈택스 '엑셀 업로드 양식(일반/영세율)' 그대로예요 (100건씩 파일 나눔).</li>
+          <li>홈택스 → 전자(세금)계산서 → 발급 → <b>일괄/공동매입분 발급</b> → 엑셀 파일 선택 → 발급 (한 번에 50건까지).</li>
+          <li>홈택스 발급이 끝나면 여기서 <b>[발행완료 처리]</b> — 연결된 OEM 주문도 '발행완료'로 바뀌어요.</li>
+          <li>발급 기한: 공급한 달의 <b>다음 달 10일</b>까지 (늦으면 가산세).</li>
+        </ol>
+      </div>
+    </div><!-- /page-tax -->
   </div><!-- /content -->
 
   <!-- 모바일 바텀 네비 -->
@@ -1140,6 +1224,11 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div class="bnav-item" id="bn-oem" onclick="switchMain('oem')">
         <div class="bnav-icon"><svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
         <span class="bnav-label">OEM</span>
+      </div>
+      <div class="bnav-item" id="bn-tax" onclick="switchMain('tax')" style="position:relative">
+        <div class="bnav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>
+        <span class="bnav-label">계산서</span>
+        <span id="tax-badge-bn" class="qna-badge" style="display:none;position:absolute;top:0;right:8px;margin:0">0</span>
       </div>
       <div class="bnav-item" id="bn-more" onclick="openModal('m-more')">
         <div class="bnav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
@@ -1167,6 +1256,51 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <button class="btn" style="text-align:left;padding:12px 4px;border:none;border-radius:0;font-size:14px;color:var(--red)" onclick="closeModal('m-more');doLogout()">로그아웃</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 세금계산서 작성/수정 -->
+<div class="modal-back" id="m-tax" onclick="if(event.target===this)closeModal('m-tax')">
+  <div class="modal-sheet modal-pc" style="max-width:640px">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title" id="tx-title">세금계산서 작성</div>
+      <div class="form-grid">
+        <div class="form-field"><label>종류</label><div class="tx-seg" id="tx-kind"><button data-v="01" onclick="txKind('01')">일반</button><button data-v="02" onclick="txKind('02')">영세율</button></div></div>
+        <div class="form-field"><label>영수 / 청구</label><div class="tx-seg" id="tx-rcpt"><button data-v="02" onclick="txRcpt('02')">청구 (대금 받기 전)</button><button data-v="01" onclick="txRcpt('01')">영수 (받음)</button></div></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-field"><label>작성일자 *</label><input id="tx-date" type="date" onchange="txDateChanged()"></div>
+        <div class="form-field"><label>거래처</label><select id="tx-client" onchange="txClientPicked()"></select></div>
+      </div>
+      <div id="tx-orders" class="tx-hint"></div>
+      <div style="font-size:12px;font-weight:700;margin:10px 0 6px">공급받는자</div>
+      <div class="form-grid"><div class="form-field"><label>등록번호 * (사업자 10자리 / 주민 13자리)</label><input id="tx-bbiz" inputmode="numeric" maxlength="15"></div><div class="form-field"><label>종사업장번호</label><input id="tx-bsub" inputmode="numeric" maxlength="4" placeholder="없으면 비움"></div></div>
+      <div class="form-grid"><div class="form-field"><label>상호 *</label><input id="tx-bname" maxlength="70"></div><div class="form-field"><label>성명(대표자) *</label><input id="tx-brep" maxlength="30"></div></div>
+      <div class="form-field"><label>사업장 주소</label><input id="tx-baddr" maxlength="150"></div>
+      <div class="form-grid"><div class="form-field"><label>업태</label><input id="tx-btype" maxlength="40"></div><div class="form-field"><label>종목</label><input id="tx-bitem" maxlength="60"></div></div>
+      <div class="form-grid"><div class="form-field"><label>이메일 1</label><input id="tx-bmail1" type="email" inputmode="email" maxlength="40"></div><div class="form-field"><label>이메일 2</label><input id="tx-bmail2" type="email" inputmode="email" maxlength="40"></div></div>
+      <label id="tx-upd-wrap" style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text2);margin:2px 0 8px"><input type="checkbox" id="tx-upd" checked> 거래처 정보에도 저장 (다음에 자동으로 채워짐)</label>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px"><div style="font-size:12px;font-weight:700">품목 <span style="font-weight:500;color:var(--text3)">(홈택스 양식은 최대 4개)</span></div><button class="btn btn-sm" id="tx-add-item" onclick="txAddItem()">+ 품목</button></div>
+      <div id="tx-items"></div>
+      <div class="tx-tot" id="tx-tot"></div>
+      <div class="form-field"><label>비고</label><input id="tx-note" maxlength="150"></div>
+      <div id="tx-warn" class="tx-warn"></div>
+      <div id="tx-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" id="tx-del" style="margin-right:auto;color:var(--red)" onclick="deleteTax()">삭제</button><button class="btn" onclick="closeModal('m-tax')">취소</button><button class="btn btn-green" id="tx-btn" onclick="saveTax()">저장</button></div>
+  </div>
+</div>
+
+<!-- 홈택스 엑셀 준비됨 -->
+<div class="modal-back" id="m-tax-file" onclick="if(event.target===this)closeModal('m-tax-file')">
+  <div class="modal-sheet modal-pc" style="max-width:460px">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title">홈택스 엑셀이 준비됐어요</div>
+      <div id="tf-body" style="font-size:13px;line-height:1.6"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('m-tax-file')">닫기</button></div>
   </div>
 </div>
 
@@ -1518,7 +1652,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div class="modal-title" id="cl-title">거래처 등록</div>
       <div class="form-grid"><div class="form-field"><label>거래처명 *</label><input id="cl-name" placeholder="회사명" maxlength="100"></div><div class="form-field"><label>사업자번호</label><input id="cl-biz" placeholder="000-00-00000" maxlength="20"></div></div>
       <div class="form-grid"><div class="form-field"><label>대표자명</label><input id="cl-rep" placeholder="대표자명" maxlength="50"></div><div class="form-field"><label>연락처</label><input id="cl-phone" type="tel" placeholder="010-0000-0000" inputmode="tel" maxlength="20"></div></div>
-      <div class="form-field"><label>이메일</label><input id="cl-email" type="email" placeholder="email@company.com" inputmode="email" maxlength="100"></div>
+      <div class="form-grid"><div class="form-field"><label>업태 (계산서)</label><input id="cl-btype" placeholder="예: 도소매" maxlength="40"></div><div class="form-field"><label>종목 (계산서)</label><input id="cl-bitem" placeholder="예: 잡화" maxlength="60"></div></div>
+      <div class="form-grid"><div class="form-field"><label>이메일 (계산서 받는 곳)</label><input id="cl-email" type="email" placeholder="email@company.com" inputmode="email" maxlength="100"></div><div class="form-field"><label>이메일 2</label><input id="cl-email2" type="email" placeholder="선택" inputmode="email" maxlength="100"></div></div>
       <div class="form-field"><label>주소</label><input id="cl-addr" placeholder="도로명 주소"></div>
       <div class="form-field"><label>상세주소</label><input id="cl-addr2" placeholder="상세 주소"></div>
       <div class="form-field"><label>월 목표 수주액 (원)</label><input id="cl-goal" type="number" placeholder="0" inputmode="numeric" min="0"></div>
@@ -1704,7 +1839,7 @@ function startSync() {
 }
 
 // ── 메인 탭 전환 ──
-const MAIN_TABS = ['dash', 'shop', 'oem'];   // 탑바 탭 순서와 같아야 함
+const MAIN_TABS = ['dash', 'shop', 'oem', 'tax'];   // 탑바 탭 순서와 같아야 함
 function switchMain(tab) {
   document.querySelectorAll('.topbar-tab').forEach((t, i) => t.classList.toggle('active', MAIN_TABS[i] === tab));
   MAIN_TABS.forEach(k => {
@@ -1715,7 +1850,8 @@ function switchMain(tab) {
   if (tab === 'shop' && DATA.card && !DATA.card._error) requestAnimationFrame(() => renderCardChart(DATA.card));   // 숨어 있을 땐 폭을 몰라서 보일 때 다시 그림
   document.getElementById('oem-subtabs').style.display  = tab === 'oem'  ? 'flex' : 'none';
   // FAB(+)는 쇼핑몰·OEM에서만
-  document.getElementById('fab-btn').style.display = tab === 'dash' ? 'none' : '';
+  document.getElementById('fab-btn').style.display = (tab === 'dash' || tab === 'tax') ? 'none' : '';
+  if (tab === 'tax') loadTax().catch(() => {});
   window.scrollTo(0, 0);
   if (tab === 'dash' && DATA.dash && !DATA.dash._error) renderDashChart(DATA.dash);   // 숨겨진 채 그려졌으면 폭 맞춰 다시
 }
@@ -2125,6 +2261,7 @@ async function loadAll() {
   loadSeason().catch(() => {});    // 월별 추이 (성수기)
   loadRocket().catch(() => {});   // 쿠팡 로켓 발주 (따로 불러옴)
   loadCardSales().catch(() => {}); // 카드 단말기 매출 (엑셀 업로드)
+  loadTax().catch(() => {});       // 세금계산서 (미발행 주문 뱃지)
   loadSyncStatus();
   // 문의 미답변 뱃지 갱신 (가볍게 백그라운드로)
   loadQna().then(() => { if (curUser) renderQna(DATA.qna); }).catch(() => {});
@@ -3883,9 +4020,566 @@ async function saveStage() {
   }
 }
 
+// ══════════ 세금계산서 (홈택스 일괄발급 엑셀) ══════════
+// 서버: /api/oem/orders?type=tax (utils/taxInvoices.js). 엑셀은 홈택스 '엑셀 업로드 양식(일반/영세율)'(frontend/hometax_template.xlsx)의
+// 7행부터 값만 채워 넣는다 (양식·시트·서식은 그대로). 한 파일 100건까지.
+const kstNow = () => new Date(Date.now() + 9 * 3600 * 1000);
+let taxMonth = kstNow().toISOString().slice(0, 7);
+let taxSel = new Set();        // 미발행 주문 체크 (합쳐서 작성)
+let taxEdit = null;            // 작성 창 상태 { id, kind, rcpt, items, order_ids }
+const TAX_MAX_ITEMS = 4, TAX_FILE_MAX = 100;
+const digitsOnly = v => String(v ?? '').replace(/[^0-9]/g, '');
+const bytesKo = v => { let n = 0; for (const ch of String(v || '')) n += ch.charCodeAt(0) > 127 ? 2 : 1; return n; };
+const lastDay = ym => new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+const monthLabel = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
+const addMonth = (ym, d) => { const t = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + d, 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); };
+// 발급 기한 = 공급한 달의 다음 달 10일
+const taxDeadline = ym => addMonth(ym, 1) + '-10';
+// 사업자등록번호 검증 (국세청 체크섬)
+function bizNoValid(n) {
+  n = digitsOnly(n);
+  if (n.length !== 10) return false;
+  const w = [1, 3, 7, 1, 3, 7, 1, 3, 5];
+  let s = 0;
+  for (let i = 0; i < 9; i++) s += Number(n[i]) * w[i];
+  s += Math.floor(Number(n[8]) * 5 / 10);
+  return (10 - (s % 10)) % 10 === Number(n[9]);
+}
+const fmtBiz = n => { n = digitsOnly(n); return n.length === 10 ? `${n.slice(0, 3)}-${n.slice(3, 5)}-${n.slice(5)}` : n; };
+
+async function loadTax(month) {
+  if (month) taxMonth = month;
+  try {
+    const res = await apiFetch('/oem/orders?type=tax&month=' + taxMonth);
+    if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.status);
+    DATA.tax = body;
+  } catch (e) {
+    DATA.tax = { _error: e.message };
+  }
+  renderTax(DATA.tax);
+}
+function taxMonthMove(d) { taxSel.clear(); loadTax(addMonth(taxMonth, d)); }
+
+// 계산서 한 건의 문제 (엑셀 받기 전에 막을 것)
+function taxProblems(inv, sup) {
+  const p = [], b = inv.buyer || {};
+  sup = sup || {};
+  if (!bizNoValid(sup.biz_no)) p.push('공급자 사업자번호');
+  if (!sup.name || !sup.rep) p.push('공급자 상호·성명');
+  const bn = digitsOnly(b.biz_no);
+  if (!(bn.length === 10 ? bizNoValid(bn) : bn.length === 13)) p.push('공급받는자 등록번호' + (bn.length === 10 ? ' 확인(잘못된 번호)' : ''));
+  if (!b.name) p.push('공급받는자 상호');
+  if (!b.rep) p.push('공급받는자 성명');
+  const items = inv.items || [];
+  if (!items.length) p.push('품목');
+  const ld = lastDay(String(inv.write_date).slice(0, 7));
+  if (items.some(i => !(i.day >= 1 && i.day <= ld))) p.push('품목 일자');
+  if (items.some(i => i.supply === null || i.supply === undefined || i.supply === '')) p.push('품목 공급가액');
+  if (inv.kind === '02' && Number(inv.tax_total)) p.push('영세율은 세액 0');
+  if (inv.kind === '01' && Number(inv.supply_total) > 0 && !Number(inv.tax_total)) p.push('세액 0 (일반이면 10%)');
+  const lens = [[b.name, 70, '공급받는자 상호'], [b.rep, 30, '공급받는자 성명'], [b.addr, 150, '주소'], [b.biz_type, 40, '업태'], [b.biz_item, 60, '종목'], [inv.note, 150, '비고']];
+  for (const [v, n, l] of lens) if (bytesKo(v) > n) p.push(`${l} 너무 김`);
+  for (const it of items) { if (bytesKo(it.name) > 100) p.push('품목명 너무 김'); if (bytesKo(it.spec) > 60) p.push('규격 너무 김'); }
+  for (const e of [b.email1, b.email2]) if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) p.push('이메일 형식');
+  return [...new Set(p)];
+}
+
+function renderTax(d) {
+  document.getElementById('tax-month-lbl').textContent = monthLabel(taxMonth);
+  const pend = document.getElementById('tax-pending'), list = document.getElementById('tax-list');
+  if (!d || d._error) {
+    const m = emptyMsg('불러오기 실패: ' + ((d && d._error) || ''));
+    pend.innerHTML = m; list.innerHTML = m; return;
+  }
+  const sup = d.supplier || {};
+  const today = kstNow().toISOString().slice(0, 10);
+  const invs = d.invoices || [];
+  const drafts = invs.filter(i => i.status !== 'issued'), issued = invs.filter(i => i.status === 'issued');
+  const sum = a => a.reduce((s, i) => s + Number(i.supply_total || 0) + Number(i.tax_total || 0), 0);
+
+  // ── 미발행 주문 (납품된 것 먼저) ──
+  const pending = d.pending || [];
+  const delivered = o => ['delivered', 'settled'].includes(o.status);
+  const noDraft = pending.filter(o => !o.draft);
+  const n = noDraft.length;
+  for (const id of ['tax-badge-top', 'tax-badge-bn']) { const el = document.getElementById(id); el.textContent = n; el.style.display = n ? '' : 'none'; }
+  document.getElementById('tax-pending-title').textContent = `미발행 주문 ${pending.length}건` + (n !== pending.length ? ` (작성 전 ${n})` : '');
+  const supMonth = o => String(o.delivered_dt || o.settled_dt || o.order_dt || o.created_at || '').slice(0, 7);
+  const prow = o => {
+    const cur = o.currency || 'KRW';
+    const total = Number(o.total_amount || 0) + Number(o.vat_amount || 0) + Number(o.shipping_fee || 0);
+    const late = delivered(o) && today > taxDeadline(supMonth(o));
+    const st = o.draft ? `<span class="tx-st draft">${o.draft.month === taxMonth ? '이번 달' : monthLabel(o.draft.month)} 작성됨</span>`
+      : late ? `<span class="tx-st late">기한 지남</span>` : delivered(o) ? `<span class="tx-st draft">발행 필요</span>` : `<span class="tx-st pre">납품 전</span>`;
+    const dt = o.delivered_dt ? '납품 ' + fmtDate(o.delivered_dt).slice(5) : '주문 ' + fmtDate(o.order_dt || o.created_at).slice(5);
+    return `<div class="tax-row">
+      ${o.draft ? '<span style="width:18px"></span>' : `<input type="checkbox" ${taxSel.has(o.id) ? 'checked' : ''} onchange="taxToggleSel('${esc(o.id)}', this.checked)" aria-label="선택">`}
+      <div class="tr-main" onclick="${o.draft ? `taxOpenDraftOf('${esc(o.id)}')` : `openTaxModal(null, ['${esc(o.id)}'])`}">
+        <div class="tr-top">${esc(o.client?.name || '거래처 없음')} ${st}</div>
+        <div class="tr-sub">${esc(o.order_no)} · ${esc(OEM_STATUS[o.status]?.label || o.status)} · ${esc(dt)} · ${esc(o.title || '')}</div>
+      </div>
+      <div class="tr-amt">${esc(money(total, cur))}<small>${cur === 'KRW' ? '부가세 포함' : esc(cur)}</small></div>
+      ${o.draft ? '' : `<button class="btn btn-sm btn-green" onclick="openTaxModal(null, ['${esc(o.id)}'])">작성</button>`}
+    </div>`;
+  };
+  const dl = pending.filter(delivered), pr = pending.filter(o => !delivered(o));
+  pend.innerHTML = !pending.length ? emptyMsg('미발행 주문이 없어요 👍')
+    : (dl.length ? `<div class="tax-sec-lbl">납품 완료 — 발행해야 할 주문 ${dl.length}건</div>` + dl.map(prow).join('') : '')
+    + (pr.length ? `<div class="tax-sec-lbl">진행 중 (납품 전) ${pr.length}건 — 선발행할 때만</div>` + pr.map(prow).join('') : '');
+  taxUpdateMergeBtn();
+
+  // ── 알림 ──
+  const al = [];
+  const lateOrders = dl.filter(o => !o.draft && today > taxDeadline(supMonth(o)));
+  if (lateOrders.length) al.push(`<div class="tax-alert bad">⚠️ 발급 기한(공급한 달 다음 달 10일)이 지난 납품 주문 ${lateOrders.length}건이 있어요. 늦게 발급하면 가산세가 붙을 수 있어요.</div>`);
+  const dlNoDraft = dl.filter(o => !o.draft).length;
+  if (dlNoDraft && !lateOrders.length) al.push(`<div class="tax-alert warn">납품 완료됐는데 계산서를 아직 작성하지 않은 주문이 ${dlNoDraft}건 있어요.</div>`);
+  if (drafts.length) {
+    const dline = taxDeadline(taxMonth);
+    const left = Math.round((new Date(dline) - new Date(today)) / 86400000);
+    al.push(`<div class="tax-alert ${left < 0 ? 'bad' : left <= 3 ? 'warn' : 'ok'}">${monthLabel(taxMonth)} 계산서 ${drafts.length}건이 아직 홈택스 발급 전이에요 · 기한 ${dline.slice(5).replace('-', '/')} ${left < 0 ? `(${-left}일 지남)` : left === 0 ? '(오늘까지)' : `(${left}일 남음)`}</div>`);
+  }
+  if (!bizNoValid(sup.biz_no) || !sup.name || !sup.rep) al.push(`<div class="tax-alert warn">공급자(우리 회사) 정보를 먼저 확인해 주세요 — 아래 '공급자 정보'.</div>`);
+  document.getElementById('tax-alerts').innerHTML = al.join('');
+
+  // ── 지표 ──
+  document.getElementById('tax-metrics').innerHTML = [
+    ['미발행 주문', pending.length + '건', n ? `작성 전 ${n}건` : '모두 작성됨', n ? 'dn' : ''],
+    ['작성 (발급 전)', drafts.length + '건', won(sum(drafts)) + '원', ''],
+    ['발행완료', issued.length + '건', won(sum(issued)) + '원', 'up'],
+    [monthLabel(taxMonth) + ' 합계', won(sum(invs)) + '원', `공급가 ${won(invs.reduce((s, i) => s + Number(i.supply_total || 0), 0))} · 세액 ${won(invs.reduce((s, i) => s + Number(i.tax_total || 0), 0))}`, ''],
+  ].map(([l, v, s2, c]) => `<div class="metric"><div class="metric-label">${esc(l)}</div><div class="metric-val" style="font-size:18px">${esc(v)}</div><div class="metric-sub ${c}">${esc(s2)}</div></div>`).join('');
+
+  // ── 이번 달 계산서 ──
+  document.getElementById('tax-list-title').textContent = `${monthLabel(taxMonth)} 계산서 ${invs.length}건`;
+  document.getElementById('tax-export-btn').textContent = `홈택스 엑셀 받기${drafts.length ? ` (${drafts.length})` : ''}`;
+  document.getElementById('tax-export-btn').disabled = !drafts.length;
+  document.getElementById('tax-issue-btn').disabled = !drafts.length;
+  const irow = i => {
+    const b = i.buyer || {}, prob = i.status === 'issued' ? [] : taxProblems(i, sup);
+    const st = i.status === 'issued' ? `<span class="tx-st done">발행완료</span>` : i.exported_at ? `<span class="tx-st exp">엑셀 받음</span>` : `<span class="tx-st draft">작성중</span>`;
+    const items = (i.items || []).map(x => x.name).filter(Boolean);
+    return `<div class="tax-row">
+      <div class="tr-main" onclick="openTaxModal('${esc(i.id)}')">
+        <div class="tr-top">${esc(b.name || '(상호 없음)')} ${st} ${i.kind === '02' ? '<span class="tx-st pre">영세율</span>' : ''}</div>
+        <div class="tr-sub">${esc(String(i.write_date).slice(5).replace('-', '/'))} · ${esc(fmtBiz(b.biz_no))} · ${esc(items[0] || '')}${items.length > 1 ? ` 외 ${items.length - 1}` : ''} · ${i.receipt_type === '01' ? '영수' : '청구'}</div>
+        ${prob.length ? `<div class="tr-err">입력 필요: ${esc(prob.join(', '))}</div>` : ''}
+      </div>
+      <div class="tr-amt">${won(Number(i.supply_total) + Number(i.tax_total))}<small>공급가 ${won(i.supply_total)} · 세액 ${won(i.tax_total)}</small></div>
+      ${i.status === 'issued' ? `<button class="btn btn-sm" onclick="unissueTax('${esc(i.id)}')">발행취소</button>` : ''}
+    </div>`;
+  };
+  list.innerHTML = invs.length ? invs.map(irow).join('') : emptyMsg(`${monthLabel(taxMonth)}에 작성한 계산서가 없어요`);
+
+  // ── 공급자 정보 ──
+  const box = document.getElementById('tax-sup-box');
+  const supOk = bizNoValid(sup.biz_no) && sup.name && sup.rep;
+  document.getElementById('tax-sup-state').textContent = supOk ? `${sup.name} · ${fmtBiz(sup.biz_no)}${sup.biz_type ? '' : ' · 업태 미입력'}` : '입력 필요';
+  if (!box.dataset.filled || !box.open) {
+    const set = (id, v) => document.getElementById(id).value = v || '';
+    set('ts-biz', fmtBiz(sup.biz_no)); set('ts-sub', sup.sub_no); set('ts-name', sup.name); set('ts-rep', sup.rep); set('ts-addr', sup.addr);
+    set('ts-btype', sup.biz_type); set('ts-bitem', sup.biz_item); set('ts-email', sup.email);
+    box.dataset.filled = '1';
+  }
+  if (!supOk) box.open = true;
+}
+
+function taxToggleSel(id, on) { on ? taxSel.add(id) : taxSel.delete(id); taxUpdateMergeBtn(); }
+function taxUpdateMergeBtn() {
+  const b = document.getElementById('tax-merge-btn');
+  b.style.display = taxSel.size >= 2 ? '' : 'none';
+  b.textContent = `선택 ${taxSel.size}건 합쳐서 작성`;
+}
+function taxMergeSelected() {
+  const orders = (DATA.tax?.pending || []).filter(o => taxSel.has(o.id));
+  const cl = new Set(orders.map(o => o.client_id));
+  if (cl.size > 1) { alert('같은 거래처의 주문만 합칠 수 있어요.'); return; }
+  if (new Set(orders.map(o => o.currency || 'KRW')).size > 1) { alert('통화가 다른 주문은 합칠 수 없어요.'); return; }
+  openTaxModal(null, orders.map(o => o.id));
+}
+function taxOpenDraftOf(orderId) {
+  const o = (DATA.tax?.pending || []).find(x => x.id === orderId);
+  if (!o || !o.draft) return;
+  if (o.draft.month !== taxMonth) { loadTax(o.draft.month).then(() => openTaxModal(o.draft.id)); return; }
+  openTaxModal(o.draft.id);
+}
+
+// ── 작성 창 ──
+function taxDefaultDate() {
+  const today = kstNow().toISOString().slice(0, 10);
+  return today.slice(0, 7) === taxMonth ? today : taxMonth + '-' + String(lastDay(taxMonth)).padStart(2, '0');
+}
+// 주문 → 품목 (최대 4줄). 주문이 여러 개면 주문당 1줄, 품목이 4개 넘으면 4번째 줄에 나머지를 합친다.
+// 배송비는 부가세 포함 금액으로 보고 공급가/세액으로 나눠 한 줄 추가 (주문 총액과 계산서 합계가 같게)
+function taxItemsFromOrders(orders, kind, day) {
+  const vat = v => kind === '02' ? 0 : Math.round(v * 0.1);
+  let lines = [];
+  if (orders.length === 1) {
+    const o = orders[0];
+    lines = (o.items || []).map(it => ({ name: it.product_name, spec: it.spec || '', qty: it.quantity, unit_price: Number(it.unit_price), supply: Number(it.total_price) }));
+    if (!lines.length) lines = [{ name: o.title || o.order_no, spec: '', qty: '', unit_price: '', supply: Number(o.total_amount || 0) }];
+    const sumItems = lines.reduce((s, l) => s + l.supply, 0);
+    if (Math.round(sumItems) !== Math.round(Number(o.total_amount || 0))) lines.push({ name: '조정', spec: '', qty: '', unit_price: '', supply: Number(o.total_amount || 0) - sumItems });
+  } else {
+    lines = orders.map(o => ({ name: (o.title || o.order_no), spec: o.order_no, qty: '', unit_price: '', supply: Number(o.total_amount || 0) }));
+  }
+  const ship = orders.reduce((s, o) => s + Number(o.shipping_fee || 0), 0);
+  if (lines.length > TAX_MAX_ITEMS || (ship && lines.length >= TAX_MAX_ITEMS)) {
+    const keep = ship ? TAX_MAX_ITEMS - 2 : TAX_MAX_ITEMS - 1;
+    const rest = lines.slice(keep);
+    lines = lines.slice(0, keep).concat([{ name: `${rest[0].name} 외 ${rest.length - 1}건`, spec: '', qty: '', unit_price: '', supply: rest.reduce((s, l) => s + l.supply, 0) }]);
+  }
+  const out = lines.map(l => ({ ...l, day, supply: Math.round(l.supply), tax: vat(Math.round(l.supply)), note: '' }));
+  if (ship) { const sp = kind === '02' ? ship : Math.round(ship / 1.1); out.push({ day, name: '운송비', spec: '', qty: '', unit_price: '', supply: sp, tax: kind === '02' ? 0 : ship - sp, note: '' }); }
+  return out;
+}
+
+function openTaxModal(id, orderIds) {
+  const d = DATA.tax || {};
+  const inv = id ? (d.invoices || []).find(x => x.id === id) : null;
+  // 미발행 목록에 없으면(이미 발행 등) OEM 주문 데이터에서 찾아 같은 모양으로 맞춤
+  const fromOem = o => o && { ...o, items: o.items || o.oem_order_items || [], client: o.client || o.oem_clients || null };
+  const orders = (orderIds || inv?.order_ids || []).map(oid => (d.pending || []).find(o => o.id === oid) || fromOem((DATA.oem?.orders || []).find(o => o.id === oid))).filter(Boolean);
+  const issued = inv && inv.status === 'issued';
+  // 작성일자 = 공급한 날: 납품 완료 주문이면 (가장 늦은) 납품일, 아니면 오늘(보는 달이 이번 달) / 그 달 말일
+  const dlv = orders.map(o => o.delivered_dt && String(o.delivered_dt).slice(0, 10)).filter(Boolean).sort();
+  const date = inv ? String(inv.write_date).slice(0, 10) : (orders.length && dlv.length === orders.length) ? dlv[dlv.length - 1] : taxDefaultDate();
+  const foreign = !inv && orders.some(o => (o.currency || 'KRW') !== 'KRW');
+  const kind = inv ? inv.kind : foreign ? '02' : '01';
+  const settled = orders.length && orders.every(o => o.status === 'settled');
+  taxEdit = {
+    id: inv?.id || null, issued, kind, rcpt: inv ? inv.receipt_type : settled ? '01' : '02',
+    order_ids: inv ? (inv.order_ids || []) : orders.map(o => o.id),
+    items: inv ? (inv.items || []).map(x => ({ ...x })) : orders.length ? taxItemsFromOrders(orders, kind, Number(date.slice(8, 10))) : [{ day: Number(date.slice(8, 10)), name: '', spec: '', qty: '', unit_price: '', supply: '', tax: '', note: '' }],
+  };
+  if (foreign) taxEdit.items.forEach(i => { i.unit_price = ''; i.supply = ''; i.tax = 0; });
+  document.getElementById('tx-title').textContent = issued ? '세금계산서 (발행완료 — 보기만)' : inv ? '세금계산서 수정' : '세금계산서 작성';
+  document.getElementById('tx-date').value = date;
+  // 거래처
+  const clients = DATA.oem?.clients || [];
+  const cid = inv ? inv.client_id : orders[0]?.client_id || '';
+  document.getElementById('tx-client').innerHTML = '<option value="">직접 입력</option>' + clients.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  document.getElementById('tx-client').value = cid || '';
+  const b = inv ? inv.buyer : taxBuyerFromClient(clients.find(c => c.id === cid) || orders[0]?.client);
+  taxFillBuyer(b || {});
+  document.getElementById('tx-upd').checked = true;
+  document.getElementById('tx-upd-wrap').style.display = cid ? 'flex' : 'none';
+  document.getElementById('tx-note').value = inv?.note || '';
+  document.getElementById('tx-orders').innerHTML = taxEdit.order_ids.length
+    ? '연결된 주문: ' + taxEdit.order_ids.map(oid => { const o = orders.find(x => x.id === oid); return o ? esc(o.order_no) : '(주문)'; }).join(', ') + ' — 발행완료 처리하면 이 주문들도 발행완료로 바뀌어요'
+    : '';
+  document.getElementById('tx-warn').textContent = foreign ? '외화 주문이에요. 계산서는 원화로 발급해야 해서 공급가액을 원화로 입력하세요 (수출이면 영세율).' : '';
+  document.getElementById('tx-err').textContent = '';
+  document.getElementById('tx-del').style.display = inv && !issued ? '' : 'none';
+  document.getElementById('tx-btn').style.display = issued ? 'none' : '';
+  txKind(kind, true); txRcpt(taxEdit.rcpt);
+  txRenderItems();
+  document.querySelectorAll('#m-tax input, #m-tax select').forEach(el => el.disabled = issued);
+  openModal('m-tax');
+}
+function taxBuyerFromClient(c) {
+  if (!c) return {};
+  const em = String(c.email || '').trim();
+  return { biz_no: digitsOnly(c.biz_no), sub_no: '', name: c.name || '', rep: c.rep_name || '', addr: c.address || '', biz_type: c.biz_type || '', biz_item: c.biz_item || '', email1: em, email2: c.email2 || '' };
+}
+const TX_BUYER = { biz_no: 'tx-bbiz', sub_no: 'tx-bsub', name: 'tx-bname', rep: 'tx-brep', addr: 'tx-baddr', biz_type: 'tx-btype', biz_item: 'tx-bitem', email1: 'tx-bmail1', email2: 'tx-bmail2' };
+function taxFillBuyer(b) { for (const [k, el] of Object.entries(TX_BUYER)) document.getElementById(el).value = k === 'biz_no' ? fmtBiz(b[k]) : (b[k] || ''); }
+function txClientPicked() {
+  const id = document.getElementById('tx-client').value;
+  const c = (DATA.oem?.clients || []).find(x => x.id === id);
+  if (c) taxFillBuyer(taxBuyerFromClient(c));
+  document.getElementById('tx-upd-wrap').style.display = id ? 'flex' : 'none';
+}
+function txKind(k, silent) {
+  if (!taxEdit) return;
+  taxEdit.kind = k;
+  document.querySelectorAll('#tx-kind button').forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  if (!silent) { taxReadItems(); taxEdit.items.forEach(i => { i.tax = k === '02' ? 0 : (i.supply === '' ? '' : Math.round(Number(i.supply) * 0.1)); }); txRenderItems(); }
+}
+function txRcpt(v) { if (!taxEdit) return; taxEdit.rcpt = v; document.querySelectorAll('#tx-rcpt button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function txDateChanged() {
+  const d = document.getElementById('tx-date').value;
+  if (!d || !taxEdit) return;
+  taxReadItems();
+  const ld = lastDay(d.slice(0, 7));
+  taxEdit.items.forEach(i => { if (!(i.day >= 1 && i.day <= ld)) i.day = Number(d.slice(8, 10)); });
+  if (taxEdit.items.length === 1) taxEdit.items[0].day = Number(d.slice(8, 10));
+  txRenderItems();
+}
+function txRenderItems() {
+  const ro = taxEdit.issued;
+  document.getElementById('tx-items').innerHTML = taxEdit.items.map((it, i) => `
+    <div class="tx-item" data-i="${i}">
+      <div class="tx-item-head"><span>품목 ${i + 1}</span>${taxEdit.items.length > 1 && !ro ? `<button class="btn btn-sm" style="padding:2px 8px" onclick="txDelItem(${i})">삭제</button>` : ''}</div>
+      <div class="tx-g">
+        <div><label>일자</label><input data-k="day" inputmode="numeric" maxlength="2" value="${esc(it.day ?? '')}"></div>
+        <div><label>품목</label><input data-k="name" maxlength="100" value="${esc(it.name ?? '')}"></div>
+        <div><label>규격</label><input data-k="spec" maxlength="60" value="${esc(it.spec ?? '')}"></div>
+      </div>
+      <div class="tx-g2">
+        <div><label>수량</label><input data-k="qty" inputmode="decimal" value="${esc(it.qty ?? '')}" oninput="txAuto(${i}, 'qty')"></div>
+        <div><label>단가</label><input data-k="unit_price" inputmode="decimal" value="${esc(it.unit_price ?? '')}" oninput="txAuto(${i}, 'unit_price')"></div>
+        <div><label>공급가액 *</label><input data-k="supply" inputmode="numeric" value="${esc(it.supply ?? '')}" oninput="txAuto(${i}, 'supply')"></div>
+        <div><label>세액</label><input data-k="tax" inputmode="numeric" value="${esc(it.tax ?? '')}" oninput="txTotals()" ${taxEdit.kind === '02' ? 'disabled' : ''}></div>
+      </div>
+      <div style="margin-top:6px"><label>품목 비고</label><input data-k="note" maxlength="100" value="${esc(it.note ?? '')}"></div>
+    </div>`).join('');
+  document.getElementById('tx-add-item').style.display = !ro && taxEdit.items.length < TAX_MAX_ITEMS ? '' : 'none';
+  if (ro) document.querySelectorAll('#tx-items input').forEach(el => el.disabled = true);
+  txTotals();
+}
+const txNum = v => { const s = String(v ?? '').replace(/,/g, '').trim(); return s === '' ? '' : Number(s); };
+function taxReadItems() {
+  if (!taxEdit) return;
+  document.querySelectorAll('#tx-items .tx-item').forEach(el => {
+    const it = taxEdit.items[Number(el.dataset.i)];
+    el.querySelectorAll('input').forEach(inp => { const k = inp.dataset.k; it[k] = ['name', 'spec', 'note'].includes(k) ? inp.value : k === 'day' ? (parseInt(inp.value, 10) || '') : txNum(inp.value); });
+  });
+}
+// 수량×단가 → 공급가액, 공급가액 → 세액 10% (일반)
+function txAuto(i, k) {
+  const el = document.querySelector(`#tx-items .tx-item[data-i="${i}"]`);
+  const g = key => el.querySelector(`[data-k="${key}"]`);
+  const q = txNum(g('qty').value), u = txNum(g('unit_price').value);
+  if ((k === 'qty' || k === 'unit_price') && q !== '' && u !== '' && Number.isFinite(q * u)) g('supply').value = Math.round(q * u);
+  const sp = txNum(g('supply').value);
+  if (taxEdit.kind === '02') g('tax').value = 0;
+  else if (sp !== '' && Number.isFinite(sp)) g('tax').value = Math.round(sp * 0.1);
+  txTotals();
+}
+function txTotals() {
+  let sp = 0, tx = 0;
+  document.querySelectorAll('#tx-items .tx-item').forEach(el => { sp += Number(txNum(el.querySelector('[data-k="supply"]').value) || 0); tx += Number(txNum(el.querySelector('[data-k="tax"]').value) || 0); });
+  document.getElementById('tx-tot').innerHTML = `<span>공급가액 <b>${won(sp)}</b></span><span>세액 <b>${won(tx)}</b></span><span>합계 <b>${won(sp + tx)}</b>원</span>`;
+}
+function txAddItem() { taxReadItems(); if (taxEdit.items.length >= TAX_MAX_ITEMS) return; const d = document.getElementById('tx-date').value; taxEdit.items.push({ day: Number(String(d).slice(8, 10)) || '', name: '', spec: '', qty: '', unit_price: '', supply: '', tax: '', note: '' }); txRenderItems(); }
+function txDelItem(i) { taxReadItems(); taxEdit.items.splice(i, 1); txRenderItems(); }
+
+function taxCollect() {
+  taxReadItems();
+  const buyer = {};
+  for (const [k, el] of Object.entries(TX_BUYER)) buyer[k] = document.getElementById(el).value.trim();
+  buyer.biz_no = digitsOnly(buyer.biz_no); buyer.sub_no = digitsOnly(buyer.sub_no);
+  const items = taxEdit.items.filter(i => String(i.name || '').trim() || i.supply !== '');
+  return {
+    kind: taxEdit.kind, receipt_type: taxEdit.rcpt, write_date: document.getElementById('tx-date').value,
+    client_id: document.getElementById('tx-client').value || null, buyer, items,
+    note: document.getElementById('tx-note').value.trim(), order_ids: taxEdit.order_ids,
+    update_client: document.getElementById('tx-upd').checked,
+  };
+}
+async function saveTax() {
+  const err = document.getElementById('tx-err'), btn = document.getElementById('tx-btn');
+  const body = taxCollect();
+  if (!body.write_date) { err.textContent = '작성일자를 입력하세요.'; return; }
+  if (!body.buyer.name) { err.textContent = '공급받는자 상호를 입력하세요.'; return; }
+  if (!body.items.length) { err.textContent = '품목을 1개 이상 입력하세요.'; return; }
+  if (body.items.some(i => i.supply === '' || !Number.isFinite(Number(i.supply)))) { err.textContent = '품목마다 공급가액을 입력하세요.'; return; }
+  const bn = body.buyer.biz_no;
+  if (bn && bn.length === 10 && !bizNoValid(bn) && !confirm('사업자등록번호가 올바르지 않은 것 같아요 (검증 숫자 불일치). 그래도 저장할까요?')) return;
+  err.textContent = ''; btn.disabled = true;
+  try {
+    const path = '/oem/orders?type=tax' + (taxEdit.id ? '&id=' + encodeURIComponent(taxEdit.id) : '');
+    const res = await apiFetch(path, { method: taxEdit.id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { closeModal('m-tax'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) { err.textContent = r.error || ('저장 실패 (' + res.status + ')'); return; }
+    closeModal('m-tax');
+    taxSel.clear();
+    await loadTax(body.write_date.slice(0, 7));
+    if (body.update_client && body.client_id) loadData('oem').then(o => { if (o && !o._error) renderOem(o); });
+  } catch (e) {
+    err.textContent = '서버에 연결할 수 없습니다.';
+  } finally { btn.disabled = false; }
+}
+async function deleteTax() {
+  if (!taxEdit?.id || !confirm('이 계산서를 삭제할까요?')) return;
+  const res = await apiFetch('/oem/orders?type=tax&id=' + encodeURIComponent(taxEdit.id), { method: 'DELETE' });
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok) { document.getElementById('tx-err').textContent = r.error || '삭제 실패'; return; }
+  closeModal('m-tax'); loadTax();
+}
+async function unissueTax(id) {
+  if (!confirm('발행완료를 취소하고 작성중으로 되돌릴까요?\n(홈택스에서 실제 발급을 취소한 건 아니에요. 연결된 OEM 주문도 발행전으로 바뀌어요.)')) return;
+  const res = await apiFetch('/oem/orders?type=tax&action=unissue', { method: 'POST', body: JSON.stringify({ id }) });
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok) { alert(r.error || '실패'); return; }
+  await loadTax();
+  loadData('oem').then(o => { if (o && !o._error) renderOem(o); });
+}
+async function saveTaxSupplier() {
+  const g = id => document.getElementById(id).value.trim();
+  const body = { biz_no: digitsOnly(g('ts-biz')), sub_no: digitsOnly(g('ts-sub')), name: g('ts-name'), rep: g('ts-rep'), addr: g('ts-addr'), biz_type: g('ts-btype'), biz_item: g('ts-bitem'), email: g('ts-email') };
+  const err = document.getElementById('ts-err');
+  if (!bizNoValid(body.biz_no)) { err.textContent = '사업자등록번호 10자리를 확인하세요.'; return; }
+  if (!body.name || !body.rep) { err.textContent = '상호와 대표자 성명을 입력하세요.'; return; }
+  err.textContent = '';
+  const btn = document.getElementById('ts-btn'); btn.disabled = true;
+  try {
+    const res = await apiFetch('/oem/orders?type=tax&action=supplier', { method: 'PUT', body: JSON.stringify(body) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) { err.textContent = r.error || '저장 실패'; return; }
+    document.getElementById('tax-sup-box').open = false;
+    await loadTax();
+  } finally { btn.disabled = false; }
+}
+
+// ── 홈택스 엑셀 만들기: 양식 xlsx(zip)를 풀어 첫 시트 7행부터 값만 넣고 다시 묶는다 ──
+const TAX_COLS = Array.from({ length: 59 }, (_, i) => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + i % 26));   // A … BG
+function taxRowValues(inv, sup) {
+  const b = inv.buyer || {}, n = v => (v === null || v === undefined || v === '') ? '' : String(v);
+  const row = [inv.kind, String(inv.write_date).slice(0, 10).replace(/-/g, ''), digitsOnly(sup.biz_no), digitsOnly(sup.sub_no), sup.name, sup.rep, sup.addr, sup.biz_type, sup.biz_item, sup.email,
+    digitsOnly(b.biz_no), digitsOnly(b.sub_no), b.name, b.rep, b.addr, b.biz_type, b.biz_item, b.email1, b.email2,
+    n(Math.round(inv.supply_total)), n(Math.round(inv.tax_total)), inv.note];
+  for (let k = 0; k < TAX_MAX_ITEMS; k++) {
+    const it = (inv.items || [])[k];
+    row.push(...(it ? [String(it.day).padStart(2, '0'), it.name, it.spec, n(it.qty), n(it.unit_price), n(Math.round(it.supply)), n(Math.round(it.tax)), it.note] : ['', '', '', '', '', '', '', '']));
+  }
+  row.push('', '', '', '', inv.receipt_type);
+  return row.map(v => v === null || v === undefined ? '' : String(v));
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function unzipAll(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('양식 파일이 손상됐어요');
+  const cnt = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const out = [];
+  for (let k = 0; k < cnt; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    const raw = u8.subarray(start, start + csize);
+    const data = method === 0 ? raw.slice() : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    out.push({ name, data });
+  }
+  return out;
+}
+function zipStore(files) {   // 압축 없이(STORE) 묶기 — 엑셀·홈택스 모두 읽음
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const csz = cen.reduce((s, x) => s + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xmlEsc = v => String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let taxTplCache = null;
+async function buildHometaxXlsx(invs, sup) {
+  if (!taxTplCache) {
+    const r = await fetch('/hometax_template.xlsx', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('홈택스 양식 파일을 불러오지 못했어요');
+    taxTplCache = await r.arrayBuffer();
+  }
+  const files = await unzipAll(taxTplCache.slice(0));
+  const sh = files.find(f => f.name === 'xl/worksheets/sheet1.xml');
+  let xml = new TextDecoder().decode(sh.data);
+  invs.forEach((inv, i) => {
+    const r = 7 + i, vals = taxRowValues(inv, sup);
+    TAX_COLS.forEach((col, ci) => {
+      const v = vals[ci];
+      if (v === '') return;
+      const re = new RegExp(`<c r="${col}${r}"( s="\\d+")?/>`);
+      if (!re.test(xml)) throw new Error(`양식 칸 ${col}${r}를 찾지 못했어요`);
+      xml = xml.replace(re, (m, st) => `<c r="${col}${r}"${st || ''} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`);
+    });
+  });
+  sh.data = new TextEncoder().encode(xml);
+  return zipStore(files);
+}
+async function exportTaxXlsx() {
+  const d = DATA.tax || {};
+  const sup = d.supplier || {};
+  const drafts = (d.invoices || []).filter(i => i.status !== 'issued');
+  if (!drafts.length) return;
+  const bad = drafts.map(i => [i, taxProblems(i, sup)]).filter(([, p]) => p.length);
+  if (bad.length) {
+    alert('아래 계산서를 먼저 고쳐 주세요 (홈택스에서 오류 나요):\n\n' + bad.slice(0, 10).map(([i, p]) => `· ${i.buyer?.name || '(상호 없음)'}: ${p.join(', ')}`).join('\n') + (bad.length > 10 ? `\n… 외 ${bad.length - 10}건` : ''));
+    return;
+  }
+  const today = kstNow().toISOString().slice(0, 10);
+  const future = drafts.filter(i => String(i.write_date).slice(0, 10) > today);
+  if (future.length && !confirm(`작성일자가 오늘 이후인 계산서가 ${future.length}건 있어요. 홈택스는 미래 날짜로 발급되지 않을 수 있어요. 그래도 받을까요?`)) return;
+  const btn = document.getElementById('tax-export-btn'); btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    const chunks = [];
+    for (let i = 0; i < drafts.length; i += TAX_FILE_MAX) chunks.push(drafts.slice(i, i + TAX_FILE_MAX));
+    const out = [];
+    for (let k = 0; k < chunks.length; k++) {
+      const blob = await buildHometaxXlsx(chunks[k], sup);
+      const name = `hometax_tax_invoice_${taxMonth}${chunks.length > 1 ? '_' + (k + 1) : ''}.xlsx`;   // 한글 파일명은 일부 브라우저에서 'download'로 바뀜
+      out.push({ name, blob, n: chunks[k].length });
+    }
+    out.forEach(f => taxDownload(f.blob, f.name));
+    apiFetch('/oem/orders?type=tax&action=exported', { method: 'POST', body: JSON.stringify({ ids: drafts.map(i => i.id) }) }).then(() => loadTax()).catch(() => {});
+    window._taxFiles = out;
+    const sumAmt = drafts.reduce((s, i) => s + Number(i.supply_total) + Number(i.tax_total), 0);
+    document.getElementById('tf-body').innerHTML = `${monthLabel(taxMonth)} 계산서 <b>${drafts.length}건</b> (합계 ${won(sumAmt)}원)<br>`
+      + out.map((f, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px"><span style="font-size:12px;word-break:break-all">${esc(f.name)} · ${f.n}건</span><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn btn-sm" onclick="taxDownload(_taxFiles[${i}].blob,_taxFiles[${i}].name)">저장</button>${navigator.canShare ? `<button class="btn btn-sm" onclick="taxShare(${i})">공유</button>` : ''}</span></div>`).join('')
+      + `<ol class="tax-steps" style="padding-left:18px">
+          <li>PC 홈택스 로그인 → 전자(세금)계산서 → 발급 → <b>일괄/공동매입분 발급</b></li>
+          <li>[찾아보기]로 이 파일 선택 → 내용 확인 → 발급 (한 번에 50건까지)</li>
+          <li>발급이 끝나면 ERP에서 <b>[발행완료 처리]</b></li></ol>`;
+    openModal('m-tax-file');
+  } catch (e) {
+    alert('엑셀을 만들지 못했어요: ' + e.message);
+  } finally {
+    btn.disabled = false; renderTax(DATA.tax);
+  }
+}
+function taxDownload(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function taxShare(i) {
+  const f = window._taxFiles[i];
+  const file = new File([f.blob], f.name, { type: f.blob.type });
+  try { if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: f.name }); else taxDownload(f.blob, f.name); } catch (e) { /* 취소 */ }
+}
+async function markTaxIssued() {
+  const d = DATA.tax || {};
+  const drafts = (d.invoices || []).filter(i => i.status !== 'issued');
+  if (!drafts.length) return;
+  const exp = drafts.filter(i => i.exported_at);
+  const target = exp.length ? exp : drafts;
+  const orders = target.reduce((s, i) => s + (i.order_ids || []).length, 0);
+  if (!confirm(`홈택스에서 발급을 마쳤나요?\n\n${monthLabel(taxMonth)} 계산서 ${target.length}건을 '발행완료'로 바꿔요${exp.length && exp.length < drafts.length ? ` (엑셀 받은 것만, 나머지 ${drafts.length - exp.length}건은 그대로)` : ''}.${orders ? `\n연결된 OEM 주문 ${orders}건도 계산서 발행완료가 돼요.` : ''}`)) return;
+  const btn = document.getElementById('tax-issue-btn'); btn.disabled = true;
+  try {
+    const res = await apiFetch('/oem/orders?type=tax&action=issued', { method: 'POST', body: JSON.stringify({ ids: target.map(i => i.id) }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) { alert(r.error || '실패'); return; }
+    await loadTax();
+    loadData('oem').then(o => { if (o && !o._error) renderOem(o); });
+  } finally { btn.disabled = false; }
+}
+
 // ── 거래처 등록/수정 ──
 let editingClientId = null;
-const CL_FIELDS = { name: 'cl-name', biz_no: 'cl-biz', rep_name: 'cl-rep', phone: 'cl-phone', email: 'cl-email', memo: 'cl-memo' };
+const CL_FIELDS = { name: 'cl-name', biz_no: 'cl-biz', rep_name: 'cl-rep', phone: 'cl-phone', email: 'cl-email', email2: 'cl-email2', biz_type: 'cl-btype', biz_item: 'cl-bitem', memo: 'cl-memo' };
 
 function openClientModal(id) {
   const c = id ? (DATA.oem?.clients || []).find(x => x.id === id) : null;
@@ -3909,7 +4603,7 @@ async function saveClient() {
   body.address = [document.getElementById('cl-addr').value.trim(), document.getElementById('cl-addr2').value.trim()].filter(Boolean).join(' ');
   body.monthly_goal = Number(document.getElementById('cl-goal').value) || 0;
   if (!body.name) { err.textContent = '거래처명을 입력하세요.'; return; }
-  if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) { err.textContent = '이메일 형식이 올바르지 않습니다.'; return; }
+  if ([body.email, body.email2].some(e => e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))) { err.textContent = '이메일 형식이 올바르지 않습니다.'; return; }
   if (body.monthly_goal < 0) { err.textContent = '월 목표 수주액이 올바르지 않습니다.'; return; }
   err.textContent = '';
   btn.disabled = true;

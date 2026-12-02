@@ -224,7 +224,7 @@ async function getOem() {
       .limit(100),
     supabase
       .from('oem_clients')
-      .select('id, name, biz_no, rep_name, phone, email, address, memo, monthly_goal')
+      .select('id, name, biz_no, rep_name, phone, email, email2, biz_type, biz_item, address, memo, monthly_goal')
       .eq('is_active', true)
       .order('name'),
     supabase

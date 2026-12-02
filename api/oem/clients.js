@@ -1,15 +1,15 @@
 // api/oem/clients.js
 // POST  /api/oem/clients        — 거래처 등록
 // PATCH /api/oem/clients?id=... — 거래처 수정
-// body: { name, biz_no, rep_name, phone, email, address, memo, monthly_goal }
+// body: { name, biz_no, rep_name, phone, email, email2, biz_type(업태), biz_item(종목), address, memo, monthly_goal }
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
 
-const LIMITS = { name: 100, biz_no: 20, rep_name: 50, phone: 20, email: 100 };
+const LIMITS = { name: 100, biz_no: 20, rep_name: 50, phone: 20, email: 100, email2: 100, biz_type: 40, biz_item: 60 };
 
 function clean(body) {
   const row = {};
-  for (const k of ['name', 'biz_no', 'rep_name', 'phone', 'email', 'address', 'memo']) {
+  for (const k of ['name', 'biz_no', 'rep_name', 'phone', 'email', 'email2', 'biz_type', 'biz_item', 'address', 'memo']) {
     if (body[k] === undefined) continue;
     const v = body[k] === null ? '' : String(body[k]).trim();
     if (LIMITS[k] && v.length > LIMITS[k]) throw new Error(`${k}는 ${LIMITS[k]}자 이하로 입력하세요.`);
@@ -20,7 +20,7 @@ function clean(body) {
     if (!Number.isFinite(n) || n < 0 || n > 2147483647) throw new Error('월 목표 수주액이 올바르지 않습니다.');
     row.monthly_goal = Math.round(n);
   }
-  if (row.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) throw new Error('이메일 형식이 올바르지 않습니다.');
+  for (const k of ['email', 'email2']) if (row[k] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row[k])) throw new Error('이메일 형식이 올바르지 않습니다.');
   return row;
 }
 

@@ -32,6 +32,7 @@
 | 쇼핑몰 | **네이버 주문 수집 운영 중**(버튼 + 기간 1~30일), 스토어별 집계표(주문·취소·반품·발송대기·순매출, 숫자 클릭 → 목록), 배송처리(→ 네이버 발송처리 API), 상품 등록·입고/출고/실사조정 | `sync/naver.js`, `api/sync`, `api/shipments/bulk.js`, `api/stock` |
 | OEM | 거래처 등록·수정 / 주문 등록·상태 드롭다운(견적서발행→주문접수→샘플→메인→출고중→납품완료) / 해운진행 10단계 타임라인(자동 연동) / 주문번호 클릭 → 품목·단가 상세 | `api/oem/clients.js`, `api/oem/orders.js` |
 | 견적서 | 작성·수정·삭제·PDF(직인, 브라우저 인쇄) / 저장 시 주문관리에 '견적서발행' 자동 생성 / **확정 ↔ 주문접수 양방향 연동** | `api/oem/quotes.js`, `frontend/quote_template.html` |
+| 세금계산서 | 홈택스 일괄발급 엑셀 작성·내보내기, 미발행 주문 누락 방지 (아래 '세금계산서 탭') | `utils/taxInvoices.js`, `frontend/hometax_template.xlsx` |
 | DB | 테이블 17개(+`sync_logs`). 네이버 주문 29건 수집됨(11/17~11/24) | Supabase |
 - 서버리스 함수 개수: **Hobby 12개 제한 중 11개 사용** → 새 기능은 기존 파일에 메서드/action으로 붙일 것
 - 테스트 방식: 이 PC엔 Node가 없음 → 로컬 정적 서버(`scratchpad/serve.ps1`, 포트 8765) + 브라우저에서 API 파일을 가짜 supabase로 실행해 검증. 실서버 확인은 Supabase MCP(SQL) + 중계 서버 Squid 로그 + Vercel Logs 화면
@@ -100,6 +101,13 @@
 - 칸은 머리글 이름으로 자동 찾기(`CS_FIELDS`: 승인일자·거래일자·매출일자 / 승인금액·거래금액·금액 / 카드사·매입사 / 승인번호 / 구분(취소) 등) → 미리보기에서 찾은 칸 확인 후 저장. 실제 파일 양식을 아직 못 받았음 — 안 읽히면 파일 받아 `CS_FIELDS` 보강
 - 표 `card_sales`(`db/add_card_sales.sql`): 취소는 음수 금액, `dedupe_key`(일자|시간|카드사|승인번호|금액) UNIQUE라 같은 파일 다시 올려도 중복 없음, `upload_id`로 올린 파일 단위 삭제. API: `GET /api/data?type=card_sales`, `POST action=card_sales_save|card_sales_delete`
 - 대시보드 출처 `card`('카드 단말기', 보라 #6a4ce2) — 일자별 순매출(취소 차감)을 월·연 합계에 포함. ⚠️ OEM 대금을 카드로 받으면 OEM과 겹쳐 두 번 잡힐 수 있음
+
+### 세금계산서 탭 (2026-12-02)
+- 상단 탭/하단 '계산서'. **홈택스 일괄발급 엑셀**로 내보내는 방식(대행 API 아님). 대표님이 보낸 홈택스 양식(.xls, 읽기 암호 VelvetSweatshop라 LibreOffice로 xlsx 변환) = `frontend/hometax_template.xlsx` — 시트 '엑셀업로드양식' 6행 머리글, **7행부터 데이터**, 59칸(A~BG), 품목 최대 4개, 한 파일 100건(홈택스 발급은 50건씩). 모든 칸 텍스트 서식(@)
+- 엑셀 만들기는 화면에서: 양식 zip을 풀어(`unzipAll`, DecompressionStream) `sheet1.xml`의 7행~ 빈 칸 `<c r="X7" s=".."/>`에 inlineStr 값만 넣고 STORE zip으로 다시 묶음(`zipStore`, crc32) → 서식·다른 시트 그대로. 칸 순서 `taxRowValues()`. 파일명은 ASCII(`hometax_tax_invoice_YYYY-MM.xlsx`, 한글명은 일부 브라우저에서 'download'가 됨)
+- 표 `tax_invoices`(`db/add_tax_invoices.sql`): kind 01일반/02영세율, write_date(=작성일자, inv_month), buyer jsonb, items jsonb(≤4: day,name,spec,qty,unit_price,supply,tax,note), receipt_type 01영수/02청구, order_ids uuid[], status draft|issued, exported_at. 공급자 정보는 `app_settings` key `tax_supplier`(업태·종목·이메일은 대표님 입력 필요). 거래처에 `biz_type`·`biz_item`·`email2` 추가
+- API: `api/oem/orders.js?type=tax` → `utils/taxInvoices.js` (함수 개수 그대로 11개). GET month= / POST / PUT id= / DELETE id= / action=exported|issued|unissue|supplier
+- 흐름: 미발행 OEM 주문(invoice_issued=false, 제안·견적·취소 제외; 납품완료 먼저, 기한=공급한 달 다음 달 10일 지나면 빨강) → [작성] = 거래처·품목 자동(주문 여러 개 합치기 가능, 외화면 영세율·원화 금액 직접 입력, 배송비는 VAT 포함으로 보고 '운송비' 줄) → [홈택스 엑셀 받기] → 홈택스 일괄발급 → [발행완료 처리] = 계산서 issued + 연결 주문 invoice_issued=true(invoice_dt=작성일자). 사업자번호 체크섬 검사(`bizNoValid`)
 
 ### 대시보드 · 데이터 메모 (2026-11-26)
 - 대시보드(`GET /api/data?type=dashboard`) 금액은 모두 VAT 포함: 쇼핑몰 결제금액(취소·반품 제외) / 쿠팡 로켓 입고금액 / OEM 공급가+VAT(견적서발행·취소 제외). 연도·월은 주문일(로켓은 입고예정일) 기준

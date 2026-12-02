@@ -331,11 +331,11 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .st-tile:not(.on) .st-n { font-weight: 500; }
 .st-amt { font-size: 10px; color: var(--text2); }
 /* 메인 대시보드 — 매출원 색(고정 순서): 네이버·쿠팡·쿠팡 로켓·OEM */
-:root { --s-naver: #2a78d6; --s-coupang: #eb6834; --s-rocket: #1baf7a; --s-oem: #eda100; }
+:root { --s-naver: #2a78d6; --s-coupang: #eb6834; --s-rocket: #1baf7a; --s-oem: #eda100; --s-card: #6a4ce2; }
 /* 네이버 유입경로 5색 (검증된 범주형 팔레트, 순서 고정) */
 :root { --in-ad: #257de0; --in-search: #f47230; --in-revisit: #00b894; --in-pay: #f2a600; --in-external: #ee7fac; }
 .dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.dash-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+.dash-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
 .dk { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; box-shadow: var(--shadow); }
 .dk-total { background: var(--green); border-color: var(--green); color: #fff; }
 .dk-l { font-size: 11px; color: var(--text2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
@@ -462,6 +462,21 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 .rk-amt { font-size: 14px; font-weight: 700; white-space: nowrap; }
 .rk-amt span { font-size: 11px; font-weight: 500; color: var(--text2); }
 @media (max-width: 640px) { .rk-metrics { grid-template-columns: repeat(2, 1fr); } }
+.cs-sec { padding: 8px 12px; border-top: 1px solid var(--border); }
+.cs-sec > summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--text2); }
+.cs-co { display: grid; grid-template-columns: 84px 1fr 96px; gap: 8px; align-items: center; font-size: 12px; margin-top: 6px; }
+.cs-co-t { height: 8px; background: #f1f1f4; border-radius: 4px; overflow: hidden; } .cs-co-t i { display: block; height: 100%; background: var(--s-card); border-radius: 4px; }
+.cs-co-v { text-align: right; font-weight: 600; }
+.cs-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.cs-tbl th, .cs-tbl td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; } .cs-tbl .num { text-align: right; }
+.cs-tbl tr.cx td { color: var(--red); }
+.cs-up { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.cs-up span { color: var(--text3); font-size: 11px; }
+.csp-map { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12px; background: #f7f8fa; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.csp-map b { color: var(--text2); font-weight: 600; } .csp-map .miss { color: var(--text3); }
+.csp-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.csp-sum div { background: var(--green-l); border-radius: 8px; padding: 8px 10px; font-size: 11px; color: var(--text2); } .csp-sum b { display: block; font-size: 15px; color: var(--text); }
+@media (max-width: 640px) { .cs-co { grid-template-columns: 70px 1fr 84px; } }
 .sum-tbl tr.total:hover td { background: #fafafa; }
 
 /* ── 재고 바 ── */
@@ -872,6 +887,20 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
           <div id="rocket-metrics" class="rk-metrics"></div>
           <div id="rocket-list"></div>
           <div style="padding:8px 12px;font-size:11px;color:var(--text3)">서플라이어허브 → 물류 → 발주리스트에서 <b>발주서 엑셀</b>을 받아 올리세요 (여러 개 한 번에 가능). 같은 발주서를 다시 올리면 입고수량·상태가 갱신됩니다.</div>
+        </div>
+
+        <!-- 카드 단말기 매출 (여신금융협회 승인내역 엑셀 업로드) -->
+        <div class="card" id="cardsales-card">
+          <div class="card-head" style="flex-wrap:wrap;gap:8px">
+            <span class="card-title">카드 단말기 매출 <span style="font-weight:400;color:var(--text3);font-size:11px">카드 승인내역 엑셀</span></span>
+            <div>
+              <input type="file" id="cs-file" accept=".xlsx,.xls,.csv" multiple style="display:none" onchange="readCardSalesFiles(this.files)">
+              <button class="btn btn-sm btn-green" id="cs-upload-btn" onclick="document.getElementById('cs-file').click()">카드매출 엑셀 올리기</button>
+            </div>
+          </div>
+          <div id="cs-metrics" class="rk-metrics"></div>
+          <div id="cs-body"></div>
+          <div style="padding:8px 12px;font-size:11px;color:var(--text3);line-height:1.6"><b>여신금융협회 cardsales.or.kr</b> → 승인내역(또는 매입내역) 조회 → <b>엑셀 다운로드</b> 파일을 그대로 올리세요 (.xlsx·.xls·.csv, 여러 개 가능). 칸 이름은 자동으로 찾아요. 같은 파일을 다시 올려도 같은 거래는 한 번만 저장되고, 취소 거래는 매출에서 빠져요.</div>
         </div>
       </div>
 
@@ -1408,6 +1437,22 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('m-adopt')">취소</button>
       <button class="btn btn-green" id="ad-btn" onclick="confirmAdopt()">견적서 만들기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 카드 매출 엑셀 미리보기: 칸을 제대로 찾았는지 확인 후 저장 -->
+<div class="modal-back" id="m-cardsales" onclick="if(event.target===this)closeModal('m-cardsales')">
+  <div class="modal-sheet modal-pc">
+    <div class="modal-drag"></div>
+    <div class="modal-inner">
+      <div class="modal-title">카드 매출 엑셀 확인</div>
+      <div id="csp-body"></div>
+      <div id="csp-err" style="font-size:12px;color:var(--red);min-height:16px;margin-top:6px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('m-cardsales')">취소</button>
+      <button class="btn btn-green" id="csp-save" onclick="saveCardSales()">저장</button>
     </div>
   </div>
 </div>
@@ -2069,6 +2114,7 @@ async function loadAll() {
   loadAds().catch(() => {});       // 네이버 광고
   loadSeason().catch(() => {});    // 월별 추이 (성수기)
   loadRocket().catch(() => {});   // 쿠팡 로켓 발주 (따로 불러옴)
+  loadCardSales().catch(() => {}); // 카드 단말기 매출 (엑셀 업로드)
   loadSyncStatus();
   // 문의 미답변 뱃지 갱신 (가볍게 백그라운드로)
   loadQna().then(() => { if (curUser) renderQna(DATA.qna); }).catch(() => {});
@@ -2086,7 +2132,8 @@ const DASH_SRC = [
   { key: 'naver',   label: '네이버' },
   { key: 'coupang', label: '쿠팡' },
   { key: 'rocket',  label: '쿠팡 로켓' },
-  { key: 'oem',     label: 'OEM' }
+  { key: 'oem',     label: 'OEM' },
+  { key: 'card',    label: '카드 단말기' }   // 쇼핑몰 탭에서 올린 카드 매출 엑셀 (취소 차감)
 ];
 let dashYear = null;
 
@@ -2747,6 +2794,198 @@ async function uploadRocketPos(fileList) {
     btn.disabled = false; btn.textContent = '발주서 엑셀 올리기';
     input.value = '';
   }
+}
+
+// ══════════ 카드 단말기 매출 (여신금융협회 승인내역 엑셀) ══════════
+// 엑셀 양식을 미리 알 수 없어서, 머리글 줄을 찾고 칸 이름(승인일자·승인금액·카드사 등 여러 표기)으로 칸을 정한다
+const CS_FIELDS = {
+  date:     { label: '거래일자', names: ['승인일자', '거래일자', '매출일자', '결제일자', '승인일시', '거래일시', '매출일시', '승인일', '거래일', '일자', '날짜'] },
+  time:     { label: '시간',     names: ['승인시간', '거래시간', '승인시각', '거래시각', '시간', '시각'] },
+  amount:   { label: '금액',     names: ['승인금액', '거래금액', '매출금액', '결제금액', '승인액', '합계금액', '금액'], not: /수수료|입금|지급|공급|부가|봉사|할인|잔액|포인트/ },
+  company:  { label: '카드사',   names: ['카드사', '카드사명', '매입사', '매입카드사', '발급사', '발급카드사', '카드종류', '카드구분'] },
+  approval: { label: '승인번호', names: ['승인번호'] },
+  cardno:   { label: '카드번호', names: ['카드번호'] },
+  inst:     { label: '할부',     names: ['할부개월', '할부기간', '할부'] },
+  type:     { label: '구분',     names: ['승인구분', '거래구분', '승인취소구분', '취소여부', '거래상태', '구분', '상태'] }
+};
+const csNorm = v => String(v ?? '').replace(/[\s()\[\]<>]/g, '');
+function csDate(v) {
+  const t = String(v ?? '').trim();
+  if (/^\d{5}(\.\d+)?$/.test(t)) {   // 엑셀 날짜 숫자(1900 체계)
+    const n = Number(t); if (n > 30000 && n < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 864e5); const tm = Math.round((n % 1) * 86400); return { d: d.toISOString().slice(0, 10), t: tm ? new Date(tm * 1000).toISOString().slice(11, 19) : '' }; }
+  }
+  let m = t.match(/(\d{4})[.\/-]\s*(\d{1,2})[.\/-]\s*(\d{1,2})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/) || t.match(/^(\d{4})(\d{2})(\d{2})(?:\D*(\d{2})(\d{2})(\d{2})?)?$/);
+  if (!m) { const y2 = t.match(/^(\d{2})[.\/-](\d{1,2})[.\/-](\d{1,2})/); if (y2) m = [0, '20' + y2[1], y2[2], y2[3]]; }
+  if (!m) return null;
+  const d = `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+  if (isNaN(Date.parse(d))) return null;
+  return { d, t: m[4] ? `${String(m[4]).padStart(2, '0')}:${m[5]}:${m[6] || '00'}` : '' };
+}
+function csTime(v) {
+  const t = String(v ?? '').trim();
+  if (/^0?\.\d+$/.test(t)) { const s2 = Math.round(Number(t) * 86400); return new Date(s2 * 1000).toISOString().slice(11, 19); }   // 엑셀 시간 숫자
+  const m = t.match(/(\d{1,2}):?(\d{2}):?(\d{2})?/); return m ? `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}` : '';
+}
+function csAmount(v) {
+  let t = String(v ?? '').replace(/[,\s원₩]/g, '');
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
+  const n = Math.round(Number(t)); return neg ? -Math.abs(n) : n;
+}
+// grid(행 배열) → { rows, cols, header, skipped }
+function parseCardSales(grid) {
+  let hi = -1, cols = {};
+  for (let r = 0; r < Math.min(grid.length, 40) && hi < 0; r++) {
+    const cells = grid[r].map(csNorm);
+    const found = {};
+    for (const [k, f] of Object.entries(CS_FIELDS)) {
+      let idx = cells.findIndex(c => f.names.includes(c));
+      if (idx < 0) idx = cells.findIndex(c => c && f.names.some(n => c.includes(n)) && !(f.not && f.not.test(c)));
+      if (idx >= 0 && !Object.values(found).includes(idx)) found[k] = idx;
+    }
+    if (found.date != null && found.amount != null) { hi = r; cols = found; }
+  }
+  if (hi < 0) {
+    const sample = grid.slice(0, 8).map(r => r.filter(Boolean).join(' | ')).filter(Boolean).join('\n');
+    throw new Error('일자·금액 칸을 찾지 못했어요. 엑셀 첫 줄들:\n' + sample.slice(0, 400));
+  }
+  const header = grid[hi];
+  const rows = []; let skipped = 0;
+  for (let r = hi + 1; r < grid.length; r++) {
+    const row = grid[r]; if (!row || !row.some(c => String(c ?? '').trim())) continue;
+    if (row.some(c => /^(합계|소계|총계|누계)$/.test(csNorm(c)))) { skipped++; continue; }
+    const dt = csDate(row[cols.date]), amt = csAmount(row[cols.amount]);
+    if (!dt || amt == null || amt === 0) { skipped++; continue; }
+    const typ = cols.type != null ? String(row[cols.type] ?? '') : '';
+    const is_cancel = /취소|반품|환불/.test(typ) || amt < 0;
+    rows.push({
+      sale_date: dt.d,
+      sale_time: (cols.time != null ? csTime(row[cols.time]) : '') || dt.t || '',
+      card_company: cols.company != null ? String(row[cols.company] ?? '').trim() : '',
+      approval_no: cols.approval != null ? String(row[cols.approval] ?? '').trim() : '',
+      card_last4: cols.cardno != null ? String(row[cols.cardno] ?? '').replace(/\D/g, '').slice(-4) : '',
+      installment: cols.inst != null ? String(row[cols.inst] ?? '').trim() : '',
+      amount: is_cancel ? -Math.abs(amt) : amt,
+      is_cancel
+    });
+  }
+  return { rows, cols, header, skipped };
+}
+// 파일 → 행 배열: .xlsx는 내장 읽기, .xls는 SheetJS(필요할 때만 불러옴), .csv는 직접 (UTF-8 아니면 EUC-KR)
+async function readGrid(file) {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.csv')) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (_) { text = new TextDecoder('euc-kr').decode(buf); }
+    const out = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ',' || ch === '\t') { row.push(cur); cur = ''; }
+      else if (ch === '\n') { row.push(cur); out.push(row); row = []; cur = ''; } else if (ch !== '\r') cur += ch;
+    }
+    if (cur || row.length) { row.push(cur); out.push(row); }
+    return out.map(r => r.map(c => c.replace(/^﻿/, '').trim()));
+  }
+  if (name.endsWith('.xlsx')) {
+    const cells = await readXlsxCells(file);
+    const colIdx = c => [...c].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+    return Object.keys(cells).map(Number).sort((a, b) => a - b).map(r => { const row = []; for (const [c, v] of Object.entries(cells[r])) row[colIdx(c)] = v; return Array.from(row, v => v ?? ''); });
+  }
+  // .xls (옛 엑셀 형식)
+  try { await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); }
+  catch (_) { await loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); }
+  const wb = window.XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array', cellDates: false, raw: true });
+  return window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+}
+let csPending = null;   // 미리보기에서 저장할 { rows, file_name }
+async function readCardSalesFiles(fileList) {
+  const files = [...(fileList || [])];
+  document.getElementById('cs-file').value = '';
+  if (!files.length) return;
+  const btn = document.getElementById('cs-upload-btn');
+  btn.disabled = true; btn.textContent = '읽는 중…';
+  const parts = [], bad = [];
+  for (const f of files) {
+    try { const r = parseCardSales(await readGrid(f)); if (!r.rows.length) throw new Error('거래가 한 건도 없어요'); parts.push({ file: f.name, ...r }); }
+    catch (e) { bad.push(`${f.name}: ${e.message}`); }
+  }
+  btn.disabled = false; btn.textContent = '카드매출 엑셀 올리기';
+  if (!parts.length) { alert('카드 매출 엑셀을 읽지 못했어요.\n\n' + bad.join('\n\n') + '\n\n이 파일을 보내 주시면 양식에 맞춰 고칠게요.'); return; }
+  const rows = parts.flatMap(p => p.rows);
+  csPending = { rows, file_name: parts.map(p => p.file).join(', ') };
+  const sales = rows.filter(r => !r.is_cancel), cancels = rows.filter(r => r.is_cancel);
+  const net = rows.reduce((s2, r) => s2 + r.amount, 0);
+  const dates = rows.map(r => r.sale_date).sort();
+  const p0 = parts[0];
+  const mapRows = Object.entries(CS_FIELDS).map(([k, f]) => `<b>${f.label}</b><span${p0.cols[k] == null ? ' class="miss"' : ''}>${p0.cols[k] != null ? esc(p0.header[p0.cols[k]]) : '없음'}</span>`).join('');
+  document.getElementById('csp-body').innerHTML =
+    `<div style="font-size:12px;color:var(--text2);margin-bottom:8px">${parts.map(p => esc(p.file)).join(', ')}${bad.length ? ` · <span style="color:var(--red)">읽지 못한 파일 ${bad.length}개</span>` : ''}</div>` +
+    `<div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:4px">찾은 칸 — 엑셀 머리글 이름이 맞는지 확인하세요</div><div class="csp-map">${mapRows}</div>` +
+    `<div class="csp-sum"><div>거래<b>${won(sales.length)}건</b></div><div>취소<b>${won(cancels.length)}건</b></div><div>순매출<b>${dashMoney(net)}</b></div></div>` +
+    `<div style="font-size:12px;color:var(--text2);margin-bottom:4px">기간 ${dates[0]} ~ ${dates[dates.length - 1]}${parts.reduce((s2, p) => s2 + p.skipped, 0) ? ` · 합계·빈 줄 등 ${parts.reduce((s2, p) => s2 + p.skipped, 0)}줄 건너뜀` : ''}</div>` +
+    `<div class="dash-ywrap"><table class="cs-tbl"><thead><tr><th>일자</th><th>시간</th><th>카드사</th><th>승인번호</th><th class="num">금액</th></tr></thead><tbody>` +
+    rows.slice(0, 6).map(r => `<tr${r.is_cancel ? ' class="cx"' : ''}><td>${r.sale_date}</td><td>${esc(r.sale_time.slice(0, 5))}</td><td>${esc(r.card_company)}</td><td>${esc(r.approval_no)}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
+    `</tbody></table></div>${rows.length > 6 ? `<div style="font-size:11px;color:var(--text3);margin-top:4px">… 외 ${won(rows.length - 6)}건</div>` : ''}`;
+  document.getElementById('csp-err').textContent = bad.length ? '읽지 못한 파일: ' + bad.map(b => b.split(':')[0]).join(', ') : '';
+  openModal('m-cardsales');
+}
+async function saveCardSales() {
+  if (!csPending) return;
+  const btn = document.getElementById('csp-save');
+  btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const res = await apiFetch('/data?action=card_sales_save', { method: 'POST', body: JSON.stringify(csPending) });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { closeModal('m-cardsales'); alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) throw new Error(r.error || res.status);
+    closeModal('m-cardsales'); csPending = null;
+    alert(`카드 매출 ${won(r.saved)}건 저장` + (r.skipped ? `\n이미 저장돼 있던 ${won(r.skipped)}건은 건너뛰었어요` : '') + (r.bad ? `\n날짜·금액이 이상한 ${r.bad}줄은 뺐어요` : ''));
+    await loadCardSales(); loadDash().catch(() => {});
+  } catch (e) { document.getElementById('csp-err').textContent = '저장 실패: ' + e.message; }
+  finally { btn.disabled = false; btn.textContent = '저장'; }
+}
+async function loadCardSales() {
+  try {
+    const res = await apiFetch('/data?type=card_sales');
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.status);
+    DATA.card = body;
+  } catch (e) { DATA.card = { _error: e.message }; }
+  if (curUser) renderCardSales(DATA.card);
+}
+function renderCardSales(d) {
+  const mEl = document.getElementById('cs-metrics'), body = document.getElementById('cs-body');
+  if (!mEl) return;
+  if (!d || d._error) { mEl.innerHTML = ''; body.innerHTML = emptyMsg('불러오기 실패: ' + (d?._error || '')); return; }
+  const mt = (label, val, sub = '') => `<div class="rk-m"><div class="rk-ml">${label}</div><div class="rk-mv">${val}</div>${sub ? `<div class="rk-ms">${sub}</div>` : ''}</div>`;
+  const tm = d.this_month || {};
+  mEl.innerHTML =
+    mt('이번 달 카드매출', dashMoney(tm.amount || 0), '취소 차감') +
+    mt('이번 달 결제', won(tm.count || 0) + '건', tm.cancels ? `취소 ${won(tm.cancels)}건` : '') +
+    mt(`${d.year}년 누적`, dashMoney(d.year_total || 0)) +
+    mt('마지막 거래일', d.last_date ? d.last_date.slice(5).replace('-', '/') : '-', d.last_date ? '이후는 다음 엑셀로' : '아직 없음');
+  if (!(d.recent || []).length) { body.innerHTML = `<div style="padding:4px 12px 8px">${emptyMsg('아직 올린 카드 매출이 없어요. 오른쪽 위 "카드매출 엑셀 올리기"를 눌러 주세요.')}</div>`; return; }
+  const maxCo = Math.max(1, ...(d.by_company || []).map(c => c.amount));
+  body.innerHTML =
+    ((d.by_company || []).length ? `<div class="cs-sec"><div style="font-size:12px;font-weight:700;color:var(--text2)">이번 달 카드사별</div>` +
+      d.by_company.map(c => `<div class="cs-co"><span>${esc(c.company)}</span><div class="cs-co-t"><i style="width:${Math.max(1, c.amount / maxCo * 100)}%"></i></div><span class="cs-co-v">${dashMoney(c.amount)} · ${won(c.count)}건</span></div>`).join('') + `</div>` : '') +
+    `<details class="cs-sec"><summary>최근 거래 ${won(d.recent.length)}건</summary><div class="dash-ywrap"><table class="cs-tbl"><thead><tr><th>일자</th><th>시간</th><th>카드사</th><th>승인번호</th><th class="num">금액</th></tr></thead><tbody>` +
+      d.recent.map(r => `<tr${r.is_cancel ? ' class="cx" title="취소"' : ''}><td>${String(r.sale_date).slice(5, 10).replace('-', '/')}</td><td>${esc(String(r.sale_time || '').slice(0, 5))}</td><td>${esc(r.card_company || '')}</td><td>${esc(r.approval_no || '')}</td><td class="num">${won(r.amount)}</td></tr>`).join('') +
+      `</tbody></table></div></details>` +
+    ((d.uploads || []).length ? `<details class="cs-sec"><summary>올린 파일 ${d.uploads.length}개</summary>` +
+      d.uploads.map(u => `<div class="cs-up"><div>${esc(u.file_name || '(이름 없음)')}<br><span>${String(u.from).slice(5)} ~ ${String(u.to).slice(5)} · ${won(u.rows)}건 · ${dashMoney(u.amount)}</span></div>` +
+        `<button class="btn btn-sm" style="color:var(--red)" onclick="deleteCardUpload('${esc(u.upload_id)}', '${esc(u.file_name || '')}', ${u.rows})">삭제</button></div>`).join('') + `</details>` : '');
+}
+async function deleteCardUpload(id, name, n) {
+  if (!confirm(`"${name}"로 올린 카드 매출 ${n}건을 지울까요? (대시보드 합계에서도 빠져요)`)) return;
+  try {
+    const res = await apiFetch('/data?action=card_sales_delete', { method: 'POST', body: JSON.stringify({ upload_id: id }) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error || res.status);
+    await loadCardSales(); loadDash().catch(() => {});
+  } catch (e) { alert('삭제 실패: ' + e.message); }
 }
 
 const ROCKET_STATUS = { pending: ['입고대기', 'b-wait'], partial: ['부분입고', 'b-new'], received: ['입고완료', 'b-done'] };

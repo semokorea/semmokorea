@@ -1,6 +1,6 @@
 // api/data/index.js
-// GET  /api/data?type=shop|stock|sales|oem|qna|rocket|dashboard|ads|ads_monthly — 어드민 화면용 조회 API
-// POST /api/data (action=collect_qna|answer_qna|rocket_po_save|ads_sync) — Q&A 수집/답변, 로켓 발주서 저장, 네이버 광고 수집 (Vercel 함수 개수 제한 때문에 여기에 묶음)
+// GET  /api/data?type=shop|stock|sales|oem|qna|rocket|dashboard|ads|ads_monthly|card_sales — 어드민 화면용 조회 API
+// POST /api/data (action=collect_qna|answer_qna|rocket_po_save|ads_sync|card_sales_save|card_sales_delete) — Q&A 수집/답변, 로켓 발주서 저장, 네이버 광고 수집 (Vercel 함수 개수 제한 때문에 여기에 묶음)
 const { supabase } = require('../../utils/supabase');
 const { verifyRequest } = require('../../utils/auth');
 
@@ -410,25 +410,27 @@ async function saveRocketPos(list, user) {
 //  - 쇼핑몰: orders.total_amount (결제금액), 취소·반품 제외, 주문일 기준
 //  - 쿠팡 로켓: rocket_pos.received_amount (입고금액, 없으면 발주금액), 입고예정일 기준
 //  - OEM: oem_orders.total_amount + vat_amount, 견적서발행·취소 제외, 주문일 기준
-const DASH_SOURCES = ['naver', 'coupang', 'rocket', 'oem'];
+const DASH_SOURCES = ['naver', 'coupang', 'rocket', 'oem', 'card'];   // card = 카드 단말기 매출(엑셀 업로드)
 const DASH_FROM_YEAR = 2026;   // 대시보드는 2026년부터 (그 전 데이터는 DB에 있어도 표시 안 함)
 async function getDashboard({ year } = {}) {
   const thisYear = Number(kstDate().slice(0, 4));
   const selYear = Number(year) || thisYear;
-  const [shop, oem, rocket, qna] = await Promise.all([
+  const [shop, oem, rocket, qna, card] = await Promise.all([
     fetchAll(() => supabase.from('orders').select('order_dt, total_amount, status, channels ( code )').order('id')),
     // 대시보드 금액은 원화 기준 → USD·CNY 주문은 합계에서 뺀다 (환율 변환 없음)
     fetchAll(() => supabase.from('oem_orders').select('order_dt, total_amount, vat_amount, status, currency').eq('currency', 'KRW').order('id')),
     fetchAll(() => supabase.from('rocket_pos').select('expected_dt, order_amount, received_amount, status').order('id')),
-    supabase.from('product_qnas').select('id', { count: 'exact', head: true }).is('answer_content', null)
+    supabase.from('product_qnas').select('id', { count: 'exact', head: true }).is('answer_content', null),
+    fetchAll(() => supabase.from('card_sales').select('sale_date, amount').order('id'))
   ]);
   [shop, oem, rocket].forEach(r => check(r.error));
+  if (card.error) console.error('[DASH] 카드 매출 조회 실패', card.error.message);   // 표가 없어도 나머지는 표시
 
   const months = {};                                        // 'YYYY-MM' → { naver, coupang, rocket, oem }
   const add = (dt, src, amt) => {
     const ym = String(dt || '').slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(ym) || !amt || Number(ym.slice(0, 4)) < DASH_FROM_YEAR) return;
-    (months[ym] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0 })[src] += amt;
+    (months[ym] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0, card: 0 })[src] += amt;
   };
   const sold = o => !['cancelled', 'returned'].includes(o.status);
   for (const o of shop.data || []) {
@@ -437,6 +439,7 @@ async function getDashboard({ year } = {}) {
     add(o.order_dt, code, Number(o.total_amount || 0));
   }
   for (const r of rocket.data || []) add(r.expected_dt, 'rocket', Number(r.received_amount || 0) || Number(r.order_amount || 0));
+  for (const c of card.data || []) add(c.sale_date, 'card', Number(c.amount || 0));   // 취소는 음수라 그대로 더하면 순매출
   for (const o of oem.data || []) {
     if (['proposed', 'quoted', 'cancelled'].includes(o.status)) continue;
     add(o.order_dt, 'oem', Number(o.total_amount || 0) + Number(o.vat_amount || 0));
@@ -446,19 +449,20 @@ async function getDashboard({ year } = {}) {
   const years = {};
   for (const [ym, v] of Object.entries(months)) {
     const y = ym.slice(0, 4);
-    const t = (years[y] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0 });
+    const t = (years[y] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0, card: 0 });
     DASH_SOURCES.forEach(s => { t[s] += v[s]; });
   }
   // 2026년부터 내년까지는 데이터가 없어도 탭(연도)을 보여준다
-  for (let y = DASH_FROM_YEAR; y <= thisYear + 1; y++) years[y] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0 };
+  for (let y = DASH_FROM_YEAR; y <= thisYear + 1; y++) years[y] ||= { naver: 0, coupang: 0, rocket: 0, oem: 0, card: 0 };
 
   // 올해 같은 기간(1월 1일~오늘의 월·일) 대비 작년
   const md = kstDate().slice(5);
-  const ytdPrev = { naver: 0, coupang: 0, rocket: 0, oem: 0 };
+  const ytdPrev = { naver: 0, coupang: 0, rocket: 0, oem: 0, card: 0 };
   const prevY = thisYear - 1 >= DASH_FROM_YEAR ? String(thisYear - 1) : 'none';   // 2026년 이전은 비교하지 않음
   for (const o of shop.data || []) if (sold(o) && String(o.order_dt || '').startsWith(prevY) && String(o.order_dt).slice(5, 10) <= md && DASH_SOURCES.includes(o.channels?.code)) ytdPrev[o.channels.code] += Number(o.total_amount || 0);
   for (const r of rocket.data || []) if (String(r.expected_dt || '').startsWith(prevY) && String(r.expected_dt).slice(5, 10) <= md) ytdPrev.rocket += Number(r.received_amount || 0) || Number(r.order_amount || 0);
   for (const o of oem.data || []) if (!['proposed', 'quoted', 'cancelled'].includes(o.status) && String(o.order_dt || '').startsWith(prevY) && String(o.order_dt).slice(5, 10) <= md) ytdPrev.oem += Number(o.total_amount || 0) + Number(o.vat_amount || 0);
+  for (const c of card.data || []) if (String(c.sale_date || '').startsWith(prevY) && String(c.sale_date).slice(5, 10) <= md) ytdPrev.card += Number(c.amount || 0);
 
   const shopRows = shop.data || [], oemRows = oem.data || [];
   const unsettled = oemRows.filter(o => o.status === 'delivered');
@@ -704,7 +708,76 @@ async function getAdsMonthly({ year } = {}) {
   };
 }
 
-const HANDLERS = { shop: getShop, stock: getStock, sales: getSales, oem: getOem, qna: getQna, rocket: getRocket, dashboard: getDashboard, ads: getAds, ads_monthly: getAdsMonthly };
+// ── 카드 단말기 매출 (엑셀 업로드) ──
+// GET /api/data?type=card_sales — 올해 월별 합계, 최근 60일 일별, 카드사별(이번 달), 최근 올린 파일, 최근 거래 100건
+async function getCardSales() {
+  const today = kstDate(), year = today.slice(0, 4), month = today.slice(0, 7);
+  const [rows, recent] = await Promise.all([
+    fetchAll(() => supabase.from('card_sales').select('sale_date, card_company, amount, is_cancel, upload_id, file_name, uploaded_at').gte('sale_date', `${Number(year) - 1}-01-01`).order('id')),
+    supabase.from('card_sales').select('id, sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel').order('sale_date', { ascending: false }).order('sale_time', { ascending: false }).limit(100)
+  ]);
+  check(rows.error); check(recent.error);
+  const months = {}, days = {}, byCompany = {}, uploads = {};
+  const since = kstDate(-59);
+  let lastDate = null;
+  for (const r of rows.data || []) {
+    const amt = Number(r.amount || 0), d = String(r.sale_date).slice(0, 10);
+    if (!lastDate || d > lastDate) lastDate = d;
+    if (d.startsWith(year)) { const m = (months[d.slice(0, 7)] ||= { month: d.slice(0, 7), amount: 0, count: 0, cancels: 0 }); m.amount += amt; if (r.is_cancel) m.cancels++; else m.count++; }
+    if (d >= since) { const x = (days[d] ||= { date: d, amount: 0, count: 0 }); x.amount += amt; if (!r.is_cancel) x.count++; }
+    if (d.startsWith(month)) { const c = (byCompany[r.card_company || '기타'] ||= { company: r.card_company || '기타', amount: 0, count: 0 }); c.amount += amt; if (!r.is_cancel) c.count++; }
+    if (r.upload_id) { const u = (uploads[r.upload_id] ||= { upload_id: r.upload_id, file_name: r.file_name, uploaded_at: r.uploaded_at, rows: 0, amount: 0, from: d, to: d }); u.rows++; u.amount += amt; if (d < u.from) u.from = d; if (d > u.to) u.to = d; }
+  }
+  const sum = list => list.reduce((s2, x) => s2 + x.amount, 0);
+  return {
+    today, year: Number(year),
+    this_month: months[month] || { month, amount: 0, count: 0, cancels: 0 },
+    year_total: sum(Object.values(months)),
+    last_date: lastDate,
+    months: Object.values(months).sort((a, b) => a.month.localeCompare(b.month)),
+    days: Object.values(days).sort((a, b) => a.date.localeCompare(b.date)),
+    by_company: Object.values(byCompany).sort((a, b) => b.amount - a.amount),
+    uploads: Object.values(uploads).sort((a, b) => String(b.uploaded_at).localeCompare(String(a.uploaded_at))).slice(0, 10),
+    recent: recent.data || []
+  };
+}
+
+// POST action=card_sales_save { file_name, rows: [{ sale_date, sale_time, card_company, approval_no, card_last4, installment, amount, is_cancel }] }
+// 화면이 엑셀에서 읽어 정리한 줄을 받는다. 같은 거래(일자|시간|카드사|승인번호|금액)는 다시 올려도 한 번만 저장
+async function saveCardSales({ file_name, rows } = {}) {
+  if (!Array.isArray(rows) || !rows.length) throw new Error('저장할 카드 매출이 없습니다');
+  if (rows.length > 20000) throw new Error('한 번에 2만 건까지 올릴 수 있어요');
+  const upload_id = require('crypto').randomUUID();
+  const clean = [], keys = new Set();
+  let bad = 0, dupInFile = 0;
+  for (const r of rows) {
+    const sale_date = String(r.sale_date || '').slice(0, 10);
+    const amount = Math.round(Number(String(r.amount ?? '').replace(/,/g, '')));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sale_date) || !Number.isFinite(amount) || amount === 0) { bad++; continue; }
+    const is_cancel = !!r.is_cancel || amount < 0;
+    const signed = is_cancel ? -Math.abs(amount) : amount;
+    const sale_time = String(r.sale_time || '').replace(/[^0-9:]/g, '').slice(0, 8) || null;
+    const card_company = String(r.card_company || '').trim().slice(0, 40) || null;
+    const approval_no = String(r.approval_no || '').trim().slice(0, 40) || null;
+    const dedupe_key = [sale_date, sale_time || '', card_company || '', approval_no || '', signed].join('|');
+    if (keys.has(dedupe_key)) { dupInFile++; continue; }
+    keys.add(dedupe_key);
+    clean.push({ sale_date, sale_time, card_company, approval_no, amount: signed, is_cancel, dedupe_key, upload_id,
+      card_last4: String(r.card_last4 || '').replace(/\D/g, '').slice(-4) || null,
+      installment: String(r.installment || '').trim().slice(0, 10) || null,
+      file_name: String(file_name || '').slice(0, 200) || null });
+  }
+  if (!clean.length) throw new Error('읽을 수 있는 거래가 없습니다 (일자·금액 칸을 확인하세요)');
+  let saved = 0;
+  for (let i = 0; i < clean.length; i += 500) {
+    const { data, error } = await supabase.from('card_sales').upsert(clean.slice(i, i + 500), { onConflict: 'dedupe_key', ignoreDuplicates: true }).select('id');
+    if (error) throw new Error(error.message);
+    saved += (data || []).length;
+  }
+  return { saved, skipped: clean.length - saved + dupInFile, bad, upload_id };
+}
+
+const HANDLERS = { shop: getShop, stock: getStock, sales: getSales, oem: getOem, qna: getQna, rocket: getRocket, dashboard: getDashboard, ads: getAds, ads_monthly: getAdsMonthly, card_sales: getCardSales };
 
 // ── POST 액션: Q&A 수집 / 답변 등록 ──
 async function postAction(req, payload) {
@@ -748,6 +821,19 @@ async function postAction(req, payload) {
     const { error } = await supabase.from('ad_bid_changes').update({ status: 'dismissed' }).in('id', (payload.ids || []).map(Number)).eq('status', 'proposed');
     check(error);
     return { ok: true };
+  }
+
+  if (action === 'card_sales_save') {
+    return await saveCardSales(payload);
+  }
+
+  if (action === 'card_sales_delete') {
+    // 잘못 올린 파일 묶음 지우기 { upload_id } (manager 계정 불가)
+    if (req.user?.role === 'manager') throw new Error('대표 계정만 삭제할 수 있어요');
+    if (!/^[0-9a-f-]{36}$/.test(String(payload.upload_id || ''))) throw new Error('upload_id가 올바르지 않습니다');
+    const { data, error } = await supabase.from('card_sales').delete().eq('upload_id', payload.upload_id).select('id');
+    if (error) throw new Error(error.message);
+    return { deleted: (data || []).length };
   }
 
   if (action === 'rocket_po_save') {

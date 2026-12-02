@@ -145,21 +145,30 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .tax-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .tax-sec-lbl { font-size: 11px; font-weight: 700; color: var(--text2); padding: 8px 14px; background: #fafafa; border-bottom: 1px solid #f3f4f6; }
 .tax-steps { margin: 0; padding: 10px 14px 12px 30px; font-size: 12px; color: var(--text2); line-height: 1.8; }
-.tx-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fcfcfd; }
-.tx-item-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
-.tx-g { display: grid; gap: 6px; grid-template-columns: 52px 1fr 1fr; }
-.tx-g2 { display: grid; gap: 6px; grid-template-columns: 1fr 1fr 1fr 1fr; margin-top: 6px; }
-.tx-item input { width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit; min-width: 0; }
-.tx-item label { display: block; font-size: 10px; color: var(--text3); margin-bottom: 2px; }
-.tx-tot { display: flex; justify-content: space-between; gap: 8px; background: #f0faf4; border-radius: 10px; padding: 10px 12px; font-size: 12px; margin: 6px 0 10px; flex-wrap: wrap; }
-.tx-tot b { font-size: 14px; color: var(--green); }
-.tx-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.tx-seg button { border: none; background: var(--white); padding: 7px 12px; font-size: 12px; font-family: inherit; cursor: pointer; color: var(--text2); }
+.tx-item { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; background: #fafbfc; }
+.tx-item-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--green); margin-bottom: 8px; min-height: 26px; }
+.tx-g { display: grid; gap: 8px; margin-bottom: 8px; }
+.tx-g.a { grid-template-columns: 64px 1fr; }            /* 일자 | 품목 */
+.tx-g.b { grid-template-columns: 1.3fr 1fr 1fr; }       /* 규격 | 수량 | 단가 */
+.tx-g.c { grid-template-columns: 1fr 1fr; }             /* 공급가액 | 세액 */
+.tx-g:last-child { margin-bottom: 0; }
+.tx-item input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; min-width: 0; outline: none; background: var(--white); }
+.tx-item input:focus { border-color: var(--green); }
+.tx-item input:disabled { background: var(--gray-l); color: var(--text3); }
+.tx-item input.num { text-align: right; }
+.tx-item label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; white-space: nowrap; }
+.tx-sec { font-size: 13px; font-weight: 700; margin: 14px 0 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.tx-g-biz { display: grid; grid-template-columns: 1fr 96px; gap: 10px; }
+.tx-tot { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; background: #f0faf4; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 11px; color: var(--text2); margin: 4px 0 12px; }
+.tx-tot span { display: flex; flex-direction: column; gap: 2px; } .tx-tot span:last-child { text-align: right; }
+.tx-tot b { font-size: 15px; color: var(--green); white-space: nowrap; }
+.tx-seg { display: flex; width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.tx-seg button { flex: 1; border: none; background: var(--white); padding: 10px 4px; font-size: 14px; font-family: inherit; cursor: pointer; color: var(--text2); white-space: nowrap; }
 .tx-seg button + button { border-left: 1px solid var(--border); }
 .tx-seg button.on { background: var(--green); color: #fff; font-weight: 700; }
 .tx-hint { font-size: 11px; color: var(--text3); line-height: 1.5; margin-top: 4px; }
 .tx-warn { font-size: 11px; color: #b45309; line-height: 1.5; margin-top: 4px; }
-@media (max-width: 640px) { .tx-g2 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .tx-item input, .tx-seg button { font-size: 16px; } }   /* 16px 미만이면 iOS가 입력 때 확대 */
 
 /* ── 모바일 바텀 네비 ── */
 .bottom-nav {
@@ -1267,21 +1276,22 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div class="modal-title" id="tx-title">세금계산서 작성</div>
       <div class="form-grid">
         <div class="form-field"><label>종류</label><div class="tx-seg" id="tx-kind"><button data-v="01" onclick="txKind('01')">일반</button><button data-v="02" onclick="txKind('02')">영세율</button></div></div>
-        <div class="form-field"><label>영수 / 청구</label><div class="tx-seg" id="tx-rcpt"><button data-v="02" onclick="txRcpt('02')">청구 (대금 받기 전)</button><button data-v="01" onclick="txRcpt('01')">영수 (받음)</button></div></div>
+        <div class="form-field"><label>청구 / 영수</label><div class="tx-seg" id="tx-rcpt"><button data-v="02" onclick="txRcpt('02')">청구</button><button data-v="01" onclick="txRcpt('01')">영수</button></div></div>
       </div>
+      <div class="tx-hint" style="margin:-4px 0 12px">청구 = 대금 받기 전 · 영수 = 대금 받음 · 영세율 = 수출 등 세액 0</div>
       <div class="form-grid">
         <div class="form-field"><label>작성일자 *</label><input id="tx-date" type="date" onchange="txDateChanged()"></div>
         <div class="form-field"><label>거래처</label><select id="tx-client" onchange="txClientPicked()"></select></div>
       </div>
       <div id="tx-orders" class="tx-hint"></div>
-      <div style="font-size:12px;font-weight:700;margin:10px 0 6px">공급받는자</div>
-      <div class="form-grid"><div class="form-field"><label>등록번호 * (사업자 10자리 / 주민 13자리)</label><input id="tx-bbiz" inputmode="numeric" maxlength="15"></div><div class="form-field"><label>종사업장번호</label><input id="tx-bsub" inputmode="numeric" maxlength="4" placeholder="없으면 비움"></div></div>
+      <div class="tx-sec">공급받는자</div>
+      <div class="tx-g-biz"><div class="form-field"><label>등록번호 *</label><input id="tx-bbiz" inputmode="numeric" maxlength="15" placeholder="사업자 10자리 / 주민 13자리"></div><div class="form-field"><label>종사업장</label><input id="tx-bsub" inputmode="numeric" maxlength="4" placeholder="없음"></div></div>
       <div class="form-grid"><div class="form-field"><label>상호 *</label><input id="tx-bname" maxlength="70"></div><div class="form-field"><label>성명(대표자) *</label><input id="tx-brep" maxlength="30"></div></div>
       <div class="form-field"><label>사업장 주소</label><input id="tx-baddr" maxlength="150"></div>
       <div class="form-grid"><div class="form-field"><label>업태</label><input id="tx-btype" maxlength="40"></div><div class="form-field"><label>종목</label><input id="tx-bitem" maxlength="60"></div></div>
       <div class="form-grid"><div class="form-field"><label>이메일 1</label><input id="tx-bmail1" type="email" inputmode="email" maxlength="40"></div><div class="form-field"><label>이메일 2</label><input id="tx-bmail2" type="email" inputmode="email" maxlength="40"></div></div>
       <label id="tx-upd-wrap" style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text2);margin:2px 0 8px"><input type="checkbox" id="tx-upd" checked> 거래처 정보에도 저장 (다음에 자동으로 채워짐)</label>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px"><div style="font-size:12px;font-weight:700">품목 <span style="font-weight:500;color:var(--text3)">(홈택스 양식은 최대 4개)</span></div><button class="btn btn-sm" id="tx-add-item" onclick="txAddItem()">+ 품목</button></div>
+      <div class="tx-sec" style="display:flex;justify-content:space-between;align-items:center"><div>품목 <span style="font-weight:500;font-size:11px;color:var(--text3)">최대 4개</span></div><button class="btn btn-sm" id="tx-add-item" onclick="txAddItem()">+ 품목</button></div>
       <div id="tx-items"></div>
       <div class="tx-tot" id="tx-tot"></div>
       <div class="form-field"><label>비고</label><input id="tx-note" maxlength="150"></div>
@@ -4313,18 +4323,20 @@ function txRenderItems() {
   document.getElementById('tx-items').innerHTML = taxEdit.items.map((it, i) => `
     <div class="tx-item" data-i="${i}">
       <div class="tx-item-head"><span>품목 ${i + 1}</span>${taxEdit.items.length > 1 && !ro ? `<button class="btn btn-sm" style="padding:2px 8px" onclick="txDelItem(${i})">삭제</button>` : ''}</div>
-      <div class="tx-g">
-        <div><label>일자</label><input data-k="day" inputmode="numeric" maxlength="2" value="${esc(it.day ?? '')}"></div>
+      <div class="tx-g a">
+        <div><label>일자</label><input data-k="day" class="num" inputmode="numeric" maxlength="2" value="${esc(it.day ?? '')}"></div>
         <div><label>품목</label><input data-k="name" maxlength="100" value="${esc(it.name ?? '')}"></div>
+      </div>
+      <div class="tx-g b">
         <div><label>규격</label><input data-k="spec" maxlength="60" value="${esc(it.spec ?? '')}"></div>
+        <div><label>수량</label><input data-k="qty" class="num" inputmode="decimal" value="${esc(it.qty ?? '')}" oninput="txAuto(${i}, 'qty')"></div>
+        <div><label>단가</label><input data-k="unit_price" class="num" inputmode="decimal" value="${esc(it.unit_price ?? '')}" oninput="txAuto(${i}, 'unit_price')"></div>
       </div>
-      <div class="tx-g2">
-        <div><label>수량</label><input data-k="qty" inputmode="decimal" value="${esc(it.qty ?? '')}" oninput="txAuto(${i}, 'qty')"></div>
-        <div><label>단가</label><input data-k="unit_price" inputmode="decimal" value="${esc(it.unit_price ?? '')}" oninput="txAuto(${i}, 'unit_price')"></div>
-        <div><label>공급가액 *</label><input data-k="supply" inputmode="numeric" value="${esc(it.supply ?? '')}" oninput="txAuto(${i}, 'supply')"></div>
-        <div><label>세액</label><input data-k="tax" inputmode="numeric" value="${esc(it.tax ?? '')}" oninput="txTotals()" ${taxEdit.kind === '02' ? 'disabled' : ''}></div>
+      <div class="tx-g c">
+        <div><label>공급가액 *</label><input data-k="supply" class="num" inputmode="numeric" value="${esc(it.supply ?? '')}" oninput="txAuto(${i}, 'supply')"></div>
+        <div><label>세액${taxEdit.kind === '02' ? ' (영세율 0)' : ' (10% 자동)'}</label><input data-k="tax" class="num" inputmode="numeric" value="${esc(it.tax ?? '')}" oninput="txTotals()" ${taxEdit.kind === '02' ? 'disabled' : ''}></div>
       </div>
-      <div style="margin-top:6px"><label>품목 비고</label><input data-k="note" maxlength="100" value="${esc(it.note ?? '')}"></div>
+      <div class="tx-g"><div><label>품목 비고</label><input data-k="note" maxlength="100" value="${esc(it.note ?? '')}"></div></div>
     </div>`).join('');
   document.getElementById('tx-add-item').style.display = !ro && taxEdit.items.length < TAX_MAX_ITEMS ? '' : 'none';
   if (ro) document.querySelectorAll('#tx-items input').forEach(el => el.disabled = true);
@@ -4352,7 +4364,7 @@ function txAuto(i, k) {
 function txTotals() {
   let sp = 0, tx = 0;
   document.querySelectorAll('#tx-items .tx-item').forEach(el => { sp += Number(txNum(el.querySelector('[data-k="supply"]').value) || 0); tx += Number(txNum(el.querySelector('[data-k="tax"]').value) || 0); });
-  document.getElementById('tx-tot').innerHTML = `<span>공급가액 <b>${won(sp)}</b></span><span>세액 <b>${won(tx)}</b></span><span>합계 <b>${won(sp + tx)}</b>원</span>`;
+  document.getElementById('tx-tot').innerHTML = `<span>공급가액<b>${won(sp)}</b></span><span>세액<b>${won(tx)}</b></span><span>합계<b>${won(sp + tx)}원</b></span>`;
 }
 function txAddItem() { taxReadItems(); if (taxEdit.items.length >= TAX_MAX_ITEMS) return; const d = document.getElementById('tx-date').value; taxEdit.items.push({ day: Number(String(d).slice(8, 10)) || '', name: '', spec: '', qty: '', unit_price: '', supply: '', tax: '', note: '' }); txRenderItems(); }
 function txDelItem(i) { taxReadItems(); taxEdit.items.splice(i, 1); txRenderItems(); }

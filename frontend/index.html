@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="세모 어드민">
+<meta name="apple-mobile-web-app-title" content="세모 ERP">
 <meta name="theme-color" content="#1A6B3C">
 <!-- 홈 화면 앱 아이콘 -->
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icons/favicon.png">
-<title>세모코리아 어드민</title>
+<title>세모코리아 ERP</title>
 <script>
   // 새로고침 시 로그인 화면 깜빡임 방지 (저장된 세션 있으면 미리 숨김)
   try {
@@ -106,6 +106,7 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .topbar-logo { font-size: 15px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 7px; }
 .logo-dot { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; }
 .topbar-logo-img { height: 22px; width: auto; display: block; }
+.topbar-erp { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #fff; border: 1px solid rgba(255,255,255,.55); border-radius: 4px; padding: 1px 5px; line-height: 14px; flex-shrink: 0; }
 .topbar-tabs { display: flex; gap: 2px; margin-left: 20px; }
 .topbar-tab {
   padding: 5px 16px; border-radius: 6px; color: rgba(255,255,255,.7);
@@ -713,7 +714,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
   <div class="login-card">
     <div class="login-logo">
       <img class="login-logo-img" src="logo_semokorea_full.png" alt="SEMO KOREA 세모코리아">
-      <div class="login-brand">세모코리아 어드민</div>
+      <div class="login-brand">세모코리아 ERP</div>
       <div class="login-sub">통합 운영 관리 시스템</div>
     </div>
     <div class="login-field"><label>아이디</label><input type="text" id="inp-user" value="admin" autocomplete="username" inputmode="text"></div>
@@ -728,7 +729,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 
   <!-- PC 탑바 -->
   <nav class="topbar">
-    <div class="topbar-logo"><div class="logo-dot"></div><img class="topbar-logo-img" src="logo_semokorea_white.png" alt="세모코리아"></div>
+    <div class="topbar-logo"><div class="logo-dot"></div><img class="topbar-logo-img" src="logo_semokorea_white.png" alt="세모코리아"><span class="topbar-erp">ERP</span></div>
     <div class="topbar-tabs">
       <div class="topbar-tab" onclick="switchMain('dash')">대시보드</div>
       <div class="topbar-tab active" onclick="switchMain('shop')">쇼핑몰 운영</div>

@@ -167,7 +167,7 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .tx-seg button.on { background: var(--green); color: #fff; font-weight: 700; }
 .tx-hint { font-size: 11px; color: var(--text3); line-height: 1.5; margin-top: 4px; }
 .tx-warn { font-size: 11px; color: #b45309; line-height: 1.5; margin-top: 4px; }
-@media (max-width: 640px) { .tx-item input, .tx-seg button { font-size: 16px; } }   /* 16px 미만이면 iOS가 입력 때 확대 */
+@media (max-width: 640px) { .tx-item input, .tx-seg button { font-size: 16px; } .form-grid.tx-stack { grid-template-columns: 1fr; gap: 0; } }   /* 16px 미만이면 iOS가 입력 때 확대 */
 
 /* ── 모바일 바텀 네비 ── */
 .bottom-nav {
@@ -698,6 +698,10 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
   width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
   font-size: 14px; font-family: inherit; outline: none; background: var(--gray-l);
 }
+/* 아이폰 날짜 칸은 기본 최소 폭이 있어 2칸 배치에서 옆 칸을 덮음 → 폭을 칸에 맞춤 */
+.form-grid > * { min-width: 0; }
+.form-field input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 42px; text-align: left; }
+.form-field input[type=date]::-webkit-date-and-time-value { text-align: left; }
 .form-field input:focus, .form-field select:focus { border-color: var(--green); background: var(--white); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-footer { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--white); position: sticky; bottom: 0; }
@@ -724,6 +728,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
 @media (max-width: 640px) {
   .topbar-tabs { display: none; }
   .topbar-username { display: none; }
+  .topbar-right .logout-btn { display: none; }   /* 휴대폰은 하단 '더보기'에 비밀번호 변경·로그아웃이 있음 */
+  .sync-pill { white-space: nowrap; }
   .bottom-nav { display: block; }
   .fab { display: flex; }
   .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -1278,7 +1284,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
         <div class="form-field"><label>청구 / 영수</label><div class="tx-seg" id="tx-rcpt"><button data-v="02" onclick="txRcpt('02')">청구</button><button data-v="01" onclick="txRcpt('01')">영수</button></div></div>
       </div>
       <div class="tx-hint" style="margin:-4px 0 12px">청구 = 대금 받기 전 · 영수 = 대금 받음 · 영세율 = 수출 등 세액 0</div>
-      <div class="form-grid">
+      <div class="form-grid tx-stack">
         <div class="form-field"><label>작성일자 *</label><input id="tx-date" type="date" onchange="txDateChanged()"></div>
         <div class="form-field"><label>거래처</label><select id="tx-client" onchange="txClientPicked()"></select></div>
       </div>

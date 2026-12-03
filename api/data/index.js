@@ -250,11 +250,12 @@ async function getOem() {
     if (['proposed', 'quoted', 'cancelled'].includes(o.status)) continue;
     if ((o.currency || 'KRW') !== 'KRW') continue;   // 매출 합계는 원화만 (USD·CNY는 환율 변환 없이 따로)
     if (!o.order_dt) continue;
+    const amt = Number(o.total_amount || 0) + Number(o.vat_amount || 0);   // 매출은 부가세 포함 (대시보드와 같은 기준, 배송비 제외)
     if (o.order_dt >= yearStart) {
-      yearAmount[o.client_id] = (yearAmount[o.client_id] || 0) + Number(o.total_amount || 0);
+      yearAmount[o.client_id] = (yearAmount[o.client_id] || 0) + amt;
     }
     if (o.order_dt >= monthStart) {
-      monthAmount[o.client_id] = (monthAmount[o.client_id] || 0) + Number(o.total_amount || 0);
+      monthAmount[o.client_id] = (monthAmount[o.client_id] || 0) + amt;
     }
   }
 

@@ -1144,7 +1144,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
           <!-- PC: 테이블형 -->
           <div class="pc-only">
             <table class="tbl">
-              <thead><tr><th style="width:120px">주문번호</th><th style="width:90px">거래처</th><th>내용</th><th style="width:90px">금액</th><th style="width:80px">납품예정</th><th style="width:120px">상태</th><th style="width:84px">정산</th><th style="width:132px">계산서</th></tr></thead>
+              <thead><tr><th style="width:120px">주문번호</th><th style="width:90px">거래처</th><th>내용</th><th style="width:104px" title="공급가액 + 부가세">금액 (VAT포함)</th><th style="width:80px">납품예정</th><th style="width:120px">상태</th><th style="width:84px">정산</th><th style="width:132px">계산서</th></tr></thead>
               <tbody id="oem-tbody"></tbody>
             </table>
           </div>
@@ -1694,7 +1694,7 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div class="form-field"><label>이메일 (계산서 받는 곳)</label><input id="cl-email" type="email" placeholder="email@company.com" inputmode="email" maxlength="100"></div>
       <div class="form-field"><label>이메일 2 (선택)</label><input id="cl-email2" type="email" placeholder="담당자가 둘이면" inputmode="email" maxlength="100"></div>
       <div class="tx-sec" style="margin-top:4px">기타</div>
-      <div class="form-field"><label>월 목표 수주액 (원)</label><input id="cl-goal" type="number" placeholder="0" inputmode="numeric" min="0"></div>
+      <div class="form-field"><label>월 목표 수주액 (원, VAT 포함)</label><input id="cl-goal" type="number" placeholder="0" inputmode="numeric" min="0"></div>
       <div class="form-field"><label>메모</label><textarea id="cl-memo" rows="2"></textarea></div>
       <div id="cl-err" style="font-size:12px;color:var(--red);min-height:16px"></div>
     </div>
@@ -3550,7 +3550,7 @@ function renderOem(d) {
   }
   const m = d.metrics;
   document.getElementById('oem-metrics').innerHTML =
-    metric('매출', man(m.year_amount || 0), `${m.year || new Date().getFullYear()}년 누적`, 'font-size:16px') +
+    metric('매출', man(m.year_amount || 0), `${m.year || new Date().getFullYear()}년 누적 · VAT 포함`, 'font-size:16px') +
     metric('진행 중', m.in_progress + '건', m.quoted ? `견적 대기 ${m.quoted}건` : '') +
     metric('이달 납품 예정', m.due_this_month + '건') +
     `<div class="metric metric-click${oemUnsettledOnly ? ' on' : ''}" onclick="toggleUnsettledFilter()" title="눌러서 미정산 주문만 보기">` +
@@ -3572,8 +3572,8 @@ function renderOem(d) {
     document.getElementById('oem-cards').innerHTML = emptyMsg(msg);
     document.getElementById('oem-tbody').innerHTML = `<tr><td colspan="8">${emptyMsg(msg)}</td></tr>`;
   } else {
-    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="inv-row"><span>계산서</span>${invoiceCell(o)}</div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${money(o.total_amount, o.currency)}${hasVat(o.currency) ? '' : ` <span class="cur-tag">${esc(o.currency)}</span>`}</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
-    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${hasVat(o.currency) ? won(o.total_amount) : money(o.total_amount, o.currency)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
+    const cardHtml = o => `<div class="order-card"><div class="order-card-top"><div><div class="order-no"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></div><div class="order-name">${esc(o.oem_clients?.name)}</div></div><div style="text-align:right">${oemStatusSelect(o)}<div style="margin-top:4px">${settleCell(o)}</div></div></div><div class="inv-row"><span>계산서</span>${invoiceCell(o)}</div><div class="order-product">${esc(desc(o))}</div><div class="order-meta"><span class="order-amount">${money(oemSales(o), o.currency)}${hasVat(o.currency) ? '' : ` <span class="cur-tag">${esc(o.currency)}</span>`}</span><span class="order-time">납품 ${esc(due(o))}</span></div></div>`;
+    const rowHtml = o => `<tr><td style="font-family:monospace;font-size:11px"><a class="oem-no" onclick="openOemDetail('${esc(o.id)}')">${esc(o.order_no)}</a></td><td>${esc(o.oem_clients?.name)}</td><td>${esc(desc(o))}</td><td>${hasVat(o.currency) ? won(oemSales(o)) : money(oemSales(o), o.currency)}</td><td>${esc(due(o))}</td><td style="overflow:visible">${oemStatusSelect(o)}</td><td>${settleCell(o)}</td><td>${invoiceCell(o)}</td></tr>`;
 
     // 상태별로 묶어서 표시 (납품완료는 맨 아래, 그 안에서는 미정산 → 정산완료 순)
     const GROUP_ORDER = ['proposed', 'quoted', 'received', 'sample', 'production', 'shipping', 'cancelled', 'done'];
@@ -3632,7 +3632,7 @@ function renderOem(d) {
     return `<div class="client-card"><div class="client-name">${esc(c.name)}</div>${c.address ? `<div class="client-addr">📍 ${esc(c.address)}</div>` : ''}
       <div class="client-meta">${c.biz_no ? `<span><b>사업자</b>${esc(c.biz_no)}</span>` : ''}${c.rep_name ? `<span><b>대표</b>${esc(c.rep_name)}</span>` : ''}${c.phone ? `<span><b>연락처</b>${esc(c.phone)}</span>` : ''}${c.biz_type || c.biz_item ? `<span><b>업태·종목</b>${esc([c.biz_type, c.biz_item].filter(Boolean).join(' / '))}</span>` : ''}${c.email ? `<span><b>이메일</b>${esc(c.email)}${c.email2 ? ', ' + esc(c.email2) : ''}</span>` : ''}</div>
       ${!c.biz_no || !c.rep_name || !c.biz_type || !c.biz_item || !c.email ? `<div style="font-size:11px;color:#b45309;margin-top:6px">계산서 정보 입력 필요: ${esc([!c.biz_no && '사업자번호', !c.rep_name && '대표자', !c.biz_type && '업태', !c.biz_item && '종목', !c.email && '이메일'].filter(Boolean).join(', '))}</div>` : ''}
-      <div class="client-goal"><span style="font-size:12px;color:var(--text2)">${c.monthly_goal ? `이달 목표 ${man(c.monthly_goal)}원 · ${pct}%` : '월 목표 미설정'}</span><span class="client-amount">${won(c.month_amount)}원</span></div>
+      <div class="client-goal"><span style="font-size:12px;color:var(--text2)">${c.monthly_goal ? `이달 목표 ${man(c.monthly_goal)}원 · ${pct}%` : '월 목표 미설정'}</span><span class="client-amount" title="이달 수주 · VAT 포함">${won(c.month_amount)}원</span></div>
       <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(100, pct)}%"></div></div>
       <div class="client-btns"><button class="btn btn-sm" onclick="openClientModal('${esc(c.id)}')">수정</button><button class="btn btn-sm btn-outline" onclick="oemTab('quote')">견적서</button><button class="btn btn-sm" onclick="oemTab('order')">주문</button></div></div>`;
   }).join('') : emptyMsg('등록된 거래처가 없습니다');
@@ -5410,6 +5410,8 @@ async function toggleSettle(id, btn) {
 }
 
 // ── OEM 주문 상세 (주문번호 클릭): 품목별 수량·단가·금액 ──
+// OEM 매출 금액 = 공급가액 + 부가세 (대시보드·OEM 탭·거래처 모두 같은 기준, 배송비 제외)
+const oemSales = o => Number(o.total_amount || 0) + Number(o.vat_amount || 0);
 function openOemDetail(id) {
   const o = (DATA.oem?.orders || []).find(x => x.id === id);
   if (!o) return;

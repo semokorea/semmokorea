@@ -119,6 +119,19 @@ body { font-family: 'Malgun Gothic','맑은 고딕',-apple-system,BlinkMacSystem
 .topbar-username { font-size: 12px; color: rgba(255,255,255,.85); }
 .logout-btn { padding: 4px 10px; border-radius: 5px; background: rgba(255,255,255,.15); border: none; color: #fff; font-size: 11px; cursor: pointer; font-family: inherit; }
 
+/* OEM 주문 상세 — 휴대폰 품목 카드 */
+.od-mob { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.od-it { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; }
+.od-it:last-child { border-bottom: none; }
+.od-it-n { font-size: 13px; font-weight: 600; word-break: break-all; }
+.od-it-n span { color: var(--text3); font-weight: 500; margin-right: 6px; }
+.od-it-n em { font-style: normal; color: var(--text2); font-weight: 500; }
+.od-it-r { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--text2); }
+.od-it-r b { color: var(--text); font-size: 13px; white-space: nowrap; }
+#m-oem-detail .modal-sheet { overflow-x: hidden; }
+#m-oem-detail .modal-sheet.modal-pc { max-width: 760px; }
+#m-oem-detail .tbl td { white-space: normal; overflow: visible; }
+#m-oem-detail .tbl td:nth-child(n+3) { white-space: nowrap; }
 /* ── 세금계산서 탭 ── */
 .tax-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .tax-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
@@ -1331,7 +1344,8 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
     <div class="modal-inner">
       <div class="modal-title" id="od-title">OEM 주문</div>
       <div id="od-info" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 12px;font-size:12px;margin-bottom:12px"></div>
-      <div class="tbl-scroll" style="border:1px solid var(--border);border-radius:8px">
+      <div class="mob-only od-mob" id="od-items-mob"></div>
+      <div class="tbl-scroll pc-only" style="border:1px solid var(--border);border-radius:8px">
         <table class="tbl">
           <thead><tr><th style="width:28px">No</th><th>품목 / 규격</th><th style="width:70px;text-align:right">수량</th><th style="width:90px;text-align:right">단가</th><th style="width:100px;text-align:right">금액</th></tr></thead>
           <tbody id="od-items"></tbody>
@@ -5418,6 +5432,11 @@ function openOemDetail(id) {
       <td style="text-align:right">${money(it.unit_price, o.currency)}</td>
       <td style="text-align:right;font-weight:600">${money(it.total_price ?? (it.quantity || 0) * (it.unit_price || 0), o.currency)}</td>
     </tr>`).join('') : `<tr><td colspan="5">${emptyMsg('등록된 품목이 없습니다')}</td></tr>`;
+  // 휴대폰: 표 대신 품목 카드 (옆으로 넘치지 않게)
+  document.getElementById('od-items-mob').innerHTML = items.length ? items.map((it, i) => `<div class="od-it">
+      <div class="od-it-n"><span>${i + 1}</span>${esc(it.product_name)}${it.spec ? ` <em>(${esc(it.spec)})</em>` : ''}</div>
+      <div class="od-it-r"><span>${won(it.quantity)}개 × ${money(it.unit_price, o.currency)}</span><b>${money(it.total_price ?? (it.quantity || 0) * (it.unit_price || 0), o.currency)}</b></div>
+    </div>`).join('') : emptyMsg('등록된 품목이 없습니다');
   const qty = items.reduce((s, it) => s + (it.quantity || 0), 0);
   const c = curCode(o.currency);
   const grand = Number(o.total_amount || 0) + Number(o.vat_amount || 0) + Number(o.shipping_fee || 0);

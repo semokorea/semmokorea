@@ -317,7 +317,9 @@ async function editQuote(req, res) {
 }
 
 // ── 견적서 삭제: DELETE /api/oem/quotes?id=... ──
-// 연결된 주문이 아직 견적서발행이면 같이 지우고, 진행 중이면 주문은 남긴다.
+// 기본: 연결된 주문도 함께 삭제 (품목·배송·연결 모두 정리).
+// 예외: 제안서에서 채택해 만든 견적서면 주문은 '제안단계'로 되돌리고 그대로 둔다
+//       (제안서 → 견적서 → 주문 흐름에서 견적서만 되돌리는 상황).
 async function deleteQuote(req, res) {
   const id = req.query.id;
   if (!id) return res.status(400).json({ error: 'id가 필요합니다.' });
@@ -330,19 +332,28 @@ async function deleteQuote(req, res) {
     const fromProposal = await proposals.onQuoteDeleted(id);   // 제안서에서 채택해 만든 견적서면 제안서를 '전달완료'로 되돌림
     if (q.oem_order_id) {
       const { data: o } = await supabase.from('oem_orders').select('id, order_no, status').eq('id', q.oem_order_id).maybeSingle();
-      if (o && o.status === 'quoted' && fromProposal) {
+      if (o && fromProposal) {
+        // 제안서 → 견적서 → 주문 흐름. 주문은 '제안단계'로 되돌리고 그대로 둠
         await supabase.from('oem_orders').update({ status: 'proposed', memo: `제안서 ${fromProposal.proposal_no}` }).eq('id', o.id);
         orderNote = `주문관리 ${o.order_no}는 제안서 ${fromProposal.proposal_no}의 '제안단계'로 되돌렸습니다.`;
       }
-      else if (o && o.status === 'quoted') { deleteOrderId = o.id; orderNote = `주문관리 ${o.order_no}(견적서발행)도 같이 삭제했습니다.`; }
-      else if (o) orderNote = `주문관리 ${o.order_no}는 진행 중이라 남겨 두었습니다.`;
+      else if (o) {
+        deleteOrderId = o.id;
+        orderNote = o.status === 'quoted'
+          ? `주문관리 ${o.order_no}(견적서발행)도 같이 삭제했습니다.`
+          : `주문관리 ${o.order_no}(진행 중: ${o.status})도 같이 삭제했습니다.`;
+      }
     }
 
     await supabase.from('oem_quotation_items').delete().eq('quotation_id', id);
     const { error: qErr } = await supabase.from('oem_quotations').delete().eq('id', id);
     if (qErr) throw new Error(qErr.message);
     if (deleteOrderId) {
+      // 다른 견적서·제안서가 이 주문을 참조하고 있으면 연결만 끊어 고아 레코드 방지
+      await supabase.from('oem_quotations').update({ oem_order_id: null }).eq('oem_order_id', deleteOrderId);
+      await supabase.from('oem_proposals').update({ oem_order_id: null }).eq('oem_order_id', deleteOrderId);
       await supabase.from('oem_order_items').delete().eq('oem_order_id', deleteOrderId);
+      await supabase.from('oem_shipments').delete().eq('oem_order_id', deleteOrderId);
       const { error: oErr } = await supabase.from('oem_orders').delete().eq('id', deleteOrderId);
       if (oErr) orderNote = '견적서는 삭제됐지만 주문관리 주문 삭제에 실패했습니다: ' + oErr.message;
     }

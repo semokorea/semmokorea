@@ -1354,7 +1354,10 @@ div.oem-group-head { display: block; border-radius: 0; padding: 8px 14px; margin
       <div id="od-sum" style="margin-top:10px;font-size:12px"></div>
       <div id="od-memo" style="margin-top:8px;font-size:12px;color:var(--text2)"></div>
     </div>
-    <div class="modal-footer"><button class="btn" onclick="closeModal('m-oem-detail')">닫기</button></div>
+    <div class="modal-footer">
+      <button class="btn" style="color:var(--red);margin-right:auto" onclick="deleteOemOrder()">삭제</button>
+      <button class="btn" onclick="closeModal('m-oem-detail')">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -4716,9 +4719,16 @@ async function deleteQuote() {
   if (!q) return;
   const o = q.oem_order_id ? (DATA.oem?.orders || []).find(x => x.id === q.oem_order_id) : null;
   const fromProp = (DATA.oem?.proposals || []).find(x => x.quotation_id === q.id);
-  const note = o
-    ? (o.status === 'quoted' ? (fromProp ? `\n주문관리의 ${o.order_no}는 제안서 ${fromProp.proposal_no}의 '제안단계'로 되돌아갑니다.` : `\n주문관리의 ${o.order_no}(견적서발행)도 같이 삭제됩니다.`) : `\n주문관리의 ${o.order_no}는 진행 중이라 그대로 남습니다.`)
-    : '';
+  let note = '';
+  if (o && fromProp) {
+    note = `\n주문관리의 ${o.order_no}는 제안서 ${fromProp.proposal_no}의 '제안단계'로 되돌아갑니다.`;
+  } else if (o) {
+    const statusLabel = OEM_FLOW.find(f => f.key === oemFlowKey(o.status))?.label || o.status;
+    const inProg = o.status !== 'quoted';
+    note = inProg
+      ? `\n⚠️ 주문관리의 ${o.order_no}는 현재 '${statusLabel}' 상태이지만, 품목·배송 기록과 함께 모두 삭제됩니다.`
+      : `\n주문관리의 ${o.order_no}(견적서발행)도 같이 삭제됩니다.`;
+  }
   if (!confirm(`견적서 ${q.quote_no}를 삭제할까요? 되돌릴 수 없습니다.${note}`)) return;
   try {
     const res = await apiFetch('/oem/quotes?id=' + encodeURIComponent(q.id), { method: 'DELETE' });
@@ -4730,6 +4740,32 @@ async function deleteQuote() {
     await loadData('oem');
     renderOem(DATA.oem);
     alert(`견적서 ${r.quote_no}를 삭제했습니다.` + (r.orderNote ? '\n' + r.orderNote : ''));
+  } catch (e) {
+    alert('삭제 실패: ' + e.message);
+  }
+}
+
+// ── OEM 주문 삭제 (주문 상세 모달) ──
+async function deleteOemOrder() {
+  const o = (DATA.oem?.orders || []).find(x => x.id === currentOemOrderId);
+  if (!o) return;
+  const statusLabel = OEM_FLOW.find(f => f.key === oemFlowKey(o.status))?.label || o.status;
+  const linkedQuotes = (DATA.oem?.quotes || []).filter(x => x.oem_order_id === o.id);
+  const linkedProps  = (DATA.oem?.proposals || []).filter(x => x.oem_order_id === o.id);
+  const refs = [...linkedQuotes.map(q => '견적서 ' + q.quote_no), ...linkedProps.map(p => '제안서 ' + p.proposal_no)];
+  const linkNote = refs.length ? `\n연결된 ${refs.join(', ')}는 남고 연결만 끊어집니다.` : '';
+  const warn = (o.status === 'delivered' || o.status === 'settled') ? '\n⚠️ 이 주문은 이미 납품/정산 상태입니다.' : '';
+  if (!confirm(`주문 ${o.order_no} (${statusLabel})를 삭제할까요?\n품목·배송 기록이 함께 지워지며 되돌릴 수 없습니다.${warn}${linkNote}`)) return;
+  try {
+    const res = await apiFetch('/oem/orders?id=' + encodeURIComponent(o.id), { method: 'DELETE' });
+    const r = await res.json().catch(() => ({}));
+    if (res.status === 401) { alert('로그인이 만료되었습니다. 다시 로그인하세요.'); doLogout(); return; }
+    if (!res.ok) throw new Error(r.error || res.status);
+    closeModal('m-oem-detail');
+    currentOemOrderId = null;
+    await loadData('oem');
+    renderOem(DATA.oem);
+    alert(`주문 ${r.order_no}를 삭제했습니다.` + (r.linkNote ? '\n' + r.linkNote : ''));
   } catch (e) {
     alert('삭제 실패: ' + e.message);
   }
@@ -5412,9 +5448,11 @@ async function toggleSettle(id, btn) {
 // ── OEM 주문 상세 (주문번호 클릭): 품목별 수량·단가·금액 ──
 // OEM 매출 금액 = 공급가액 + 부가세 (대시보드·OEM 탭·거래처 모두 같은 기준, 배송비 제외)
 const oemSales = o => Number(o.total_amount || 0) + Number(o.vat_amount || 0);
+let currentOemOrderId = null;
 function openOemDetail(id) {
   const o = (DATA.oem?.orders || []).find(x => x.id === id);
   if (!o) return;
+  currentOemOrderId = o.id;
   const flow = OEM_FLOW.find(f => f.key === oemFlowKey(o.status))?.label || oemStatus(o.status).label;
   const sub = SHIPPING_STAGES.includes(o.status) || o.status === 'settled' ? ` (${oemStatus(o.status).label})` : '';
   document.getElementById('od-title').textContent = `${o.order_no} · ${o.oem_clients?.name || ''}`;

@@ -40,8 +40,41 @@ module.exports = async (req, res) => {
   if (req.query && req.query.type === 'tax') return taxInvoices.handle(req, res, user);
   if (req.method === 'POST') return createOrder(req, res);
   if (req.method === 'PATCH') return typeof (req.body || {}).invoice_issued === 'boolean' ? updateInvoice(req, res) : updateStage(req, res);
+  if (req.method === 'DELETE') return deleteOrder(req, res);
   return res.status(405).json({ error: 'Method Not Allowed' });
 };
+
+// ── DELETE /api/oem/orders?id=... — 주문 삭제 ──
+// 주문 자체와 품목(oem_order_items), 배송(oem_shipments)은 지우고,
+// 연결된 견적서·제안서는 남겨 두되 oem_order_id만 null로 끊는다 (고아 참조 방지).
+async function deleteOrder(req, res) {
+  const id = req.query.id;
+  if (!id) return res.status(400).json({ error: 'id가 필요합니다.' });
+  try {
+    const { data: o, error } = await supabase
+      .from('oem_orders').select('id, order_no, status').eq('id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!o) return res.status(404).json({ error: '주문을 찾을 수 없습니다.' });
+
+    const refs = [];
+    const { data: qs } = await supabase.from('oem_quotations').select('quote_no').eq('oem_order_id', id);
+    (qs || []).forEach(q => refs.push('견적서 ' + q.quote_no));
+    const { data: ps } = await supabase.from('oem_proposals').select('proposal_no').eq('oem_order_id', id);
+    (ps || []).forEach(p => refs.push('제안서 ' + p.proposal_no));
+
+    await supabase.from('oem_quotations').update({ oem_order_id: null }).eq('oem_order_id', id);
+    await supabase.from('oem_proposals').update({ oem_order_id: null }).eq('oem_order_id', id);
+    await supabase.from('oem_order_items').delete().eq('oem_order_id', id);
+    await supabase.from('oem_shipments').delete().eq('oem_order_id', id);
+    const { error: oErr } = await supabase.from('oem_orders').delete().eq('id', id);
+    if (oErr) throw new Error(oErr.message);
+
+    const linkNote = refs.length ? `연결된 ${refs.join(', ')}는 남겨두고 연결만 해제했습니다.` : null;
+    return res.status(200).json({ ok: true, order_no: o.order_no, status: o.status, linkNote });
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+}
 
 // ── PATCH: 세금계산서 발행 여부 { invoice_issued, date? } — 발행완료면 발행일(기본 오늘 KST), 발행전이면 발행일 지움 ──
 async function updateInvoice(req, res) {
